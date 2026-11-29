@@ -28,12 +28,13 @@ class RequestParser
 	State _state;
 
 	bool			read_line(std::string& line);
-	void			parse_request_line(const std::string& line);
-	void			parse_header_line(const std::string& line, http::Headers& destination) const;
-  void      finish_headers();
+	int				parse_request_line(const std::string& line);
+	int				parse_header_line(const std::string& line, http::Headers& destination) const;
+  int       finish_headers();
 public:
   explicit  RequestParser(std::size_t max_body_size);
-	void			feed(const char *src, const size_t len);
+	int				feed(const char *src, const size_t len);
+	// comment: return 0 = parsing sans erreur
 	bool			done();
 	void			reset();
 

@@ -165,12 +165,12 @@ bool is_valid_host_value(const std::string& value)
     return true;
 }
 
-std::size_t parse_content_length(const std::string& value)
+int parse_content_length(const std::string& value, std::size_t& result) //comment: Result en paramètre, pour renvoyer code_status
 {
     if (value.empty())
-        throw std::runtime_error("empty Content-Length");
+        return 400;
 
-    std::size_t result = 0;
+    std::size_t parsed_value = 0;
     const std::size_t max_value =
         std::numeric_limits<std::size_t>::max();
 
@@ -178,18 +178,19 @@ std::size_t parse_content_length(const std::string& value)
     {
         const unsigned char c = static_cast<unsigned char>(value[i]);
         if (c < '0' || c > '9')
-            throw std::runtime_error("invalid Content-Length");
+            return 400;
 
         const std::size_t digit = c - '0';
-        if (result > (max_value - digit) / 10)
-            throw std::runtime_error("Content-Length too big");
+        if (parsed_value > (max_value - digit) / 10)
+            return 400;
 
-        result = result * 10 + digit;
+        parsed_value = parsed_value * 10 + digit;
     }
-    return result;
+    result = parsed_value;
+    return 0;
 }
 
-std::size_t parse_chunk_size(const std::string& line)
+int parse_chunk_size(const std::string& line, std::size_t& result) //comment: Result en paramètre, pour renvoyer code_status
 {
     const std::size_t extension_start = line.find(';');
     std::size_t hex_end = (extension_start == std::string::npos) ? line.size() : extension_start;
@@ -199,9 +200,9 @@ std::size_t parse_chunk_size(const std::string& line)
         --hex_end;
 
     if (hex_end == 0)
-        throw std::runtime_error("empty chunk size");
+        return 400;
 
-    std::size_t result = 0;
+    std::size_t parsed_value = 0;
     const std::size_t max_value =
         std::numeric_limits<std::size_t>::max();
 
@@ -209,15 +210,16 @@ std::size_t parse_chunk_size(const std::string& line)
     {
         const int digit = ft::hex_to_val(line[i]);
         if (digit < 0)
-            throw std::runtime_error("invalid chunk size");
+            return 400;
 
         const std::size_t hex_digit = static_cast<std::size_t>(digit);
-        if (result > (max_value - hex_digit) / 16)
-            throw std::runtime_error("chunk size too large");
+        if (parsed_value > (max_value - hex_digit) / 16)
+            return 400;
 
-        result = result * 16 + hex_digit;
+        parsed_value = parsed_value * 16 + hex_digit;
     }
-    return result;
+    result = parsed_value;
+    return 0;
 }
 
 bool consume_body_bytes(

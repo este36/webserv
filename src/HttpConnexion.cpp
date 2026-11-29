@@ -7,7 +7,8 @@ HttpConnexion::HttpConnexion(
 	_server_config(server_config),
 	_client(client),
 	_request_parser(server_config.client_max_body_size),
-	_state(PERFORM_READ)
+	_state(PERFORM_READ),
+	_close_after_response(false)
 {}
 
 HttpConnexion::~HttpConnexion()
@@ -44,10 +45,20 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		if (ret < 0) // fatal error, we cancel the task
 			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 
-		_request_parser.feed(_client->received_data(), _client->received_length());
+		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-		if (_request_parser.done())
-		{
+    if (parse_status != 0)
+    {
+        _response.head().status_code = parse_status;
+        _response.head().headers.push_back(
+            std::make_pair("Connection", "close"));
+
+        _close_after_response = true;
+        _state = PERFORM_WRITE_HEAD;
+        prepare_response();
+    }
+    else if (_request_parser.done())
+    {
 			_state = PERFORM_WRITE_HEAD;
 
 			const http::Request& request = _request_parser.request();
@@ -75,6 +86,8 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		{
 			if (_response.body() != NULL)
 				_state = PERFORM_WRITE_BODY;
+			else if (_close_after_response) //FINISHED en cas d'erreur dans le parsing de requête.
+				return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 			else
 			{
 				_state = PERFORM_READ; // no more data to send, back to reading

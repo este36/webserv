@@ -43,6 +43,7 @@ TESTS_SRCS =\
 	tests/test_lib.cpp\
 	tests/test_parsing_conf.cpp \
 	tests/test_url.cpp\
+	tests/test_request_parser.cpp
 
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\
