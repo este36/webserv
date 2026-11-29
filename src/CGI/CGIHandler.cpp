@@ -4,6 +4,10 @@
 #include "RequestHandler.hpp"
 #include "ft/utils.hpp"
 #include <iostream>
+#include <unistd.h>  				//fork, pipe, dup2, execve
+#include <sys/wait.h>				//waitpid
+#include <cstdlib>   				//exit
+#include <cerrno>					//errno
 
 
 // Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
@@ -23,7 +27,7 @@ const LocationConfig *_find_location(const ServerConfig &serverConfig, const std
 			continue;
 
 		if (uri_path.length() >= loc_path.length() && 
-			uri_path.substr(0, loc_path.length()) == loc_path) 	//comment: Vérifie si l'URI commence par le chemin de la location
+			uri_path.substr(0, loc_path.length()) == loc_path) 	//comment: Vérifie si l'URI commence par le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
 		{
 			if (loc_path.length() > longest_match)				//Si le path est encore plus specifique (plus long...), encore mieux (comme GNIX).
 			{
@@ -105,14 +109,14 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			_response.head().status_code = 500;
 		else
 		{
-			std::string headers_raw = _output_buffer.substr(0, header_end);
-			std::string 	body = _output_buffer.substr(header_end + 4);
+			std::string 	headers_raw = _output_buffer.substr(0, header_end);
+			std::string 	body 		= _output_buffer.substr(header_end + 4);
 
 			size_t colon = headers_raw.find(':');
 			if (colon != std::string::npos)
 			{
-				std::string header_name = headers_raw.substr(0, colon);
-				std::string header_value = headers_raw.substr(colon + 1);
+				std::string header_name 	= headers_raw.substr(0, colon);
+				std::string header_value 	= headers_raw.substr(colon + 1);
 				
 				_response.head().headers.push_back(std::make_pair(header_name, header_value)); //comment: On ajoute le header retourné par le CGI à la réponse HTTP
 			}
@@ -212,10 +216,10 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 
 	if (_child_pid == 0)
 	{
-		dup2(pipe_in[0], STDIN_FILENO);								//comment: Redirige stdin vers le pipe d'entrée pour que le CGI lise les données de la requête
-		dup2(pipe_out[1], STDOUT_FILENO);							//comment: Redirige stdout vers le pipe de sortie pour que le CGI écrive sa sortie dans le pipe	
+		dup2(pipe_in[0], STDIN_FILENO);
+		dup2(pipe_out[1], STDOUT_FILENO);	
 
-		dup2(pipe_out[1], STDERR_FILENO); 							//comment: Redirige stderr vers le pipe de sortie pour capturer les erreurs du CGI
+		dup2(pipe_out[1], STDERR_FILENO);
 
 		close(pipe_in[0]);
 		close(pipe_in[1]);
@@ -223,38 +227,45 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 		close(pipe_out[0]);
 		close(pipe_out[1]);
 
-		std::string env_path = "PATH=/usr/local/bin:/usr/bin:/bin";
+		std::string env_path 		= "PATH=/usr/local/bin:/usr/bin:/bin"; 		//comment: forme asinchrone
 		
-		std::string env_method_str = "REQUEST_METHOD=";
-		if (_request.head.method == http::METHOD_GET) 
+		std::string env_method_str 	= "REQUEST_METHOD=";
+		if (_request.head.method == http::METHOD_GET)
 			env_method_str += "GET";
 		else if (_request.head.method == http::METHOD_POST)
 			env_method_str += "POST";
 		else if (_request.head.method == http::METHOD_DELETE)
 			env_method_str += "DELETE";
+		else
+			env_method_str += "UNKNOWN";
+		
 
-		std::string env_query = "QUERY_STRING=" + _request.head.uri.query;
-		std::string env_length = "CONTENT_LENGTH=" + ft::to_string(_request.body.size()); // Si es POST
-		std::string env_gateway = "GATEWAY_INTERFACE=CGI/1.1";
-		std::string env_script = "SCRIPT_FILENAME=" + script_path;
+		std::string env_query 		= "QUERY_STRING=" 		+ _request.head.uri.query;
+		std::string env_length 		= "CONTENT_LENGTH=" 	+ ft::to_string(_request.body.size()); 	//comment: pour POST
+		std::string env_gateway 	= "GATEWAY_INTERFACE=CGI/1.1";
+		std::string env_script 		= "SCRIPT_FILENAME=" 	+ script_path;
+		std::string env_redirect 	= "REDIRECT_STATUS=200"; 									//comment: pour PHP CGI
 
-		char *envp[] = {
+		char *envp[] = 
+		{
 			const_cast<char*>(env_path.c_str()),
 			const_cast<char*>(env_method_str.c_str()),
 			const_cast<char*>(env_query.c_str()),
 			const_cast<char*>(env_length.c_str()),
 			const_cast<char*>(env_gateway.c_str()),
 			const_cast<char*>(env_script.c_str()),
+			const_cast<char*>(env_redirect.c_str()),
 			NULL
-		};
+		};															//comment: je fais const_cast<char*> pour convertir std::string en char* car execve attend un tableau de char* pour les variables d'environnement.
 
-        char *argv[] = {											//comment: ça c'est le "interpreter", "route (path)"
+        char *argv[] =
+		{
             const_cast<char*>(interpreter.c_str()),
             const_cast<char*>(script_path.c_str()),
             NULL
         };
 
-		execve(interpreter.c_str(), argv, envp);					//comment: execution! (exceve), le fils fini ici, sauf erreur
+		execve(interpreter.c_str(), argv, envp);
 
 		exit(1);													//comment: le processus a eu un erreur
 	}
@@ -263,8 +274,8 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 	close(pipe_out[1]);												//comment: Cerramos el extremo de escritura del pipe de entrada (el hijo lo usa)
 
 																	
-	if (_request.head.method == http::METHOD_GET || _request.head.method == http::METHOD_DELETE) //comment: Si es GET, cerramos el pipe_in inmediatamente (el hijo verá EOF en stdin)
-	    close(pipe_in[1]); 											//comment: cerramos el extremo de escritura directamente
+	if (_request.head.method == http::METHOD_GET || _request.head.method == http::METHOD_DELETE) 	//comment: Si es GET, cerramos el pipe_in inmediatamente (el hijo verá EOF en stdin)
+	    close(pipe_in[1]);
 	else
 	    _pipe_in.reset(pipe_in[1]); // Pour POST, on garde le pipe ouvert pour écrire le body de la requête dans le pipe d'entrée du CGI, en resume().
 

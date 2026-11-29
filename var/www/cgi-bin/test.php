@@ -1,6 +1,6 @@
 <?php
-// Imprimimos el header y la línea en blanco
+// line blanche obligatoire
 echo "Content-Type: text/html\r\n\r\n";
-// Imprimimos el body
-echo "<html><body><h1>¡Hola desde PHP CGI!</h1></body></html>\n";
+// impression body
+echo "<html><body><h1>Salut depuis PHP dans le CGI!</h1></body></html>\n";
 ?>
