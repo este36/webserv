@@ -149,7 +149,9 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			return Result(net::PollTask::WAIT);
 		}
 	}
+	return Result(net::PollTask::WAIT);
 }
+
 
 /*
 Retourne le descripteur de fichier du pipe de sortie du CGI. 
