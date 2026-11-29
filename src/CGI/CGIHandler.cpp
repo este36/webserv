@@ -63,17 +63,30 @@ CGIHandler::CGIHandler(	const ServerConfig& server_config,
 }
 
 
-//Resume() est appelé par le Poller pour gérer les événements sur le pipe de sortie du CGI. 
-//Il lit les données du pipe et les stocke dans _output_buffer. Quand le pipe est fermé 
-//(le fils a fini d'écrire), il parse la sortie du CGI et construit la réponse HTTP.
+/*
+Resume() est appelé par le Poller pour gérer les événements sur le pipe de sortie du CGI. 
+Il lit les données du pipe et les stocke dans _output_buffer. Quand le pipe est fermé 
+(le fils a fini d'écrire), il parse la sortie du CGI et construit la réponse HTTP.
+*/
 net::PollTask::Result CGIHandler::resume(short revents)
 {
-	(void)revents; // Supprimer l'avertissement de variable non utilisée
-
-	if (revents & POLLOUT && _pipe_in.get() != -1)
+	if (_pipe_in.get() != -1 && (revents & POLLOUT)) 			//On peut ecrire dans le pipe d'entrée du CGI (le fils lit depuis ce pipe)?
 	{
-		ssize_t bytes_written = write(_pipe_in.get(), _request.body.c_str() + _body_offset, _request.body.size() - _body_offset);
-    
+		ssize_t bytes_written = write(	_pipe_in.get(), 
+										_request.body.c_str() + _body_offset,
+										_request.body.size() - _body_offset);
+		
+		if (bytes_written < 0)
+		{
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR || errno == EPIPE)			//comment: Si le pipe est plein, on attend la prochaine fois que le pipe sera prêt à être écrit
+				return Result(net::PollTask::WAIT);
+			
+			_response.head().status_code 	= 500;
+			_child_finished 				= true;
+
+			return Result(net::PollTask::FINISHED);
+		}
+
 		if (bytes_written > 0)
 			_body_offset += bytes_written;
 
@@ -86,76 +99,100 @@ net::PollTask::Result CGIHandler::resume(short revents)
 	if (_child_finished)
 		return net::PollTask::FINISHED;
 
-	char 		buffer[4096];
-	ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer)); //comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
-
-	if (bytes_read < 0)
+	if (revents & POLLIN)
 	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK)				//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
-			return Result(net::PollTask::WAIT);
-		
-		_response.head().status_code 	= 500;
-		_child_finished 				= true;
+		char 		buffer[4096];
+		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer)); //comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
 
-		return Result(net::PollTask::FINISHED);
-	}
-	else if (bytes_read == 0)										//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
-	{
-		_child_finished = true;
-		waitpid(_child_pid, NULL, 0);
-
-		size_t header_end = _output_buffer.find("\r\n\r\n");
-		if (header_end == std::string::npos)						//comment: Si la sortie du CGI ne contient pas de headers HTTP valides, on retourne une erreur 500
-			_response.head().status_code = 500;
-		else
+		if (bytes_read < 0)
 		{
-			std::string 	headers_raw = _output_buffer.substr(0, header_end);
-			std::string 	body 		= _output_buffer.substr(header_end + 4);
+			if (errno == EAGAIN || errno == EWOULDBLOCK)				//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+				return Result(net::PollTask::WAIT);
 
-			size_t colon = headers_raw.find(':');
-			if (colon != std::string::npos)
+			_response.head().status_code 	= 500;
+			_child_finished 				= true;
+
+			return Result(net::PollTask::FINISHED);
+		}
+		else if (bytes_read == 0)										//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
+		{
+			_child_finished = true;
+			waitpid(_child_pid, NULL, 0);
+
+			size_t header_end = _output_buffer.find("\r\n\r\n");
+			if (header_end == std::string::npos)						//comment: Si la sortie du CGI ne contient pas de headers HTTP valides, on retourne une erreur 500
+				_response.head().status_code = 500;
+			else
 			{
-				std::string header_name 	= headers_raw.substr(0, colon);
-				std::string header_value 	= headers_raw.substr(colon + 1);
-				
-				_response.head().headers.push_back(std::make_pair(header_name, header_value)); //comment: On ajoute le header retourné par le CGI à la réponse HTTP
+				std::string 	headers_raw = _output_buffer.substr(0, header_end);
+				std::string 	body 		= _output_buffer.substr(header_end + 4);
+
+				size_t colon = headers_raw.find(':');
+				if (colon != std::string::npos)
+				{
+					std::string header_name 	= headers_raw.substr(0, colon);
+					std::string header_value 	= headers_raw.substr(colon + 1);
+
+					_response.head().headers.push_back(std::make_pair(header_name, header_value)); //comment: On ajoute le header retourné par le CGI à la réponse HTTP
+				}
+
+				_response.head().status_code = 200;
+				_response.set_body(new http::PlainBody(body));
 			}
 
-			_response.head().status_code = 200;
-			_response.set_body(new http::PlainBody(body));
+			return Result(net::PollTask::FINISHED);
 		}
+		else															//comment: Si on a lu des données, on les ajoute à _output_buffer et on continue à attendre la prochaine fois que le pipe sera prêt à être lu
+		{
+			_output_buffer.append(buffer, bytes_read);
 
-		return Result(net::PollTask::FINISHED);
-	}
-	else															//comment: Si on a lu des données, on les ajoute à _output_buffer et on continue à attendre la prochaine fois que le pipe sera prêt à être lu
-	{
-		_output_buffer.append(buffer, bytes_read);
-
-		return Result(net::PollTask::WAIT);
+			return Result(net::PollTask::WAIT);
+		}
 	}
 }
 
-//Retourne le descripteur de fichier du pipe de sortie du CGI. 
-//Le Poller utilise ce descripteur pour surveiller les événements sur le pipe.
+/*
+Retourne le descripteur de fichier du pipe de sortie du CGI. 
+Le Poller utilise ce descripteur pour surveiller les événements sur le pipe.
+
+	Si fils finit: return -1 (le Poller ne surveille plus le pipe)
+	
+	Si _pipe_in est ouvert (le fils lit depuis ce pipe), 
+	on retourne le descripteur de ce pipe (le Poller surveille POLLOUT)
+	
+	Sinon (le fils écrit dans le pipe de sortie), 
+	on retourne le descripteur du pipe de sortie (le Poller surveille POLLIN)
+*/
 int CGIHandler::fd() const
 {
 	if (_child_finished)
     	return -1;
 
-	if (_pipe_in.get() != -1)			// Si le pipe d'entrée est ouvert, on retourne son descripteur pour surveiller les événements d'écriture
+	if (_pipe_in.get() != -1)
 		return _pipe_in.get();
 
 	return _pipe_out.get();
 }
 
-//Retourne les événements que le Poller doit surveiller sur le pipe de sortie du CGI.
+/*	
+Retourne les événements que le Poller doit surveiller sur le pipe de sortie du CGI.
+
+	Si _child_finished
+	return 0 (aucun événement à surveiller)
+
+	Si _pipe_in est ouvert (le fils lit depuis ce pipe)
+	on surveille POLLOUT (le pipe est prêt à être écrit)
+
+	Sinon (le fils écrit dans le pipe de sortie)
+	on surveille POLLIN (le pipe est prêt à être lu)
+*/
 short CGIHandler::events() const
 {
 	if (_child_finished)
     	return 0;
 
 	if (_pipe_in.get() != -1)
-		return POLLOUT; // Si le pipe d'entrée est ouvert, on veut écrire dedans (pour envoyer le body de la requête au CGI)
+		return POLLOUT;
 	else
 		return POLLIN;
 }
@@ -192,8 +229,17 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 	int		pipe_in[2];
 	int 	pipe_out[2];
 
-	if (pipe(pipe_in) < 0 || pipe(pipe_out) <0)
+	if (pipe(pipe_in) < 0)
 	{
+		_response.head().status_code 	= 500;
+		_child_finished 				= true;
+		return;
+	}
+	if (pipe(pipe_out) < 0)
+	{
+		close(pipe_in[0]);
+		close(pipe_in[1]);
+
 		_response.head().status_code 	= 500;
 		_child_finished 				= true;
 		return;
@@ -231,20 +277,20 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 		
 		std::string env_method_str 	= "REQUEST_METHOD=";
 		if (_request.head.method == http::METHOD_GET)
-			env_method_str += "GET";
+			env_method_str 			+= "GET";
 		else if (_request.head.method == http::METHOD_POST)
-			env_method_str += "POST";
+			env_method_str 			+= "POST";
 		else if (_request.head.method == http::METHOD_DELETE)
-			env_method_str += "DELETE";
+			env_method_str 			+= "DELETE";
 		else
-			env_method_str += "UNKNOWN";
+			env_method_str 			+= "UNKNOWN";
 		
 
 		std::string env_query 		= "QUERY_STRING=" 		+ _request.head.uri.query;
 		std::string env_length 		= "CONTENT_LENGTH=" 	+ ft::to_string(_request.body.size()); 	//comment: pour POST
 		std::string env_gateway 	= "GATEWAY_INTERFACE=CGI/1.1";
 		std::string env_script 		= "SCRIPT_FILENAME=" 	+ script_path;
-		std::string env_redirect 	= "REDIRECT_STATUS=200"; 									//comment: pour PHP CGI
+		std::string env_redirect 	= "REDIRECT_STATUS=200"; 										//comment: pour PHP CGI
 
 		char *envp[] = 
 		{
@@ -277,8 +323,10 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 	if (_request.head.method == http::METHOD_GET || _request.head.method == http::METHOD_DELETE) 	//comment: Si es GET, cerramos el pipe_in inmediatamente (el hijo verá EOF en stdin)
 	    close(pipe_in[1]);
 	else
-	    _pipe_in.reset(pipe_in[1]); // Pour POST, on garde le pipe ouvert pour écrire le body de la requête dans le pipe d'entrée du CGI, en resume().
-
+	{
+		_pipe_in.reset(pipe_in[1]); // Pour POST, on garde le pipe ouvert pour écrire le body de la requête dans le pipe d'entrée du CGI, en resume().
+		_pipe_in.set_non_blocking();
+	}
 	_pipe_out.reset(pipe_out[0]);
 	_pipe_out.set_non_blocking();
 }
