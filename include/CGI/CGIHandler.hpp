@@ -13,7 +13,6 @@
 class CGIHandler : public net::PollTask
 {
 	private:
-		const 	ServerConfig 	&_server_config;
 		const 	http::Request 	&_request;
 				http::Response 	&_response;
 
@@ -28,14 +27,13 @@ class CGIHandler : public net::PollTask
 		
 
 	public:
-		CGIHandler (const 	ServerConfig 	&server_config,
-					const 	http::Request 	&request,
+		CGIHandler (const 	http::Request 	&request,
 							http::Response 	&response,
 					const 	std::string 	&script_path,
 					const 	std::string 	&interpreter);
 
 		Result 		resume 	(short events);
-		int 		fd		()				const;
+		int 		fd		()				const;					
 		short		events	()				const;
 };
 

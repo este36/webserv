@@ -45,13 +45,11 @@ const LocationConfig *_find_location(const ServerConfig &serverConfig, const std
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.
 	Il crée un processus fils pour exécuter le script, redirige les entrées/sorties via pipes.
 */
-CGIHandler::CGIHandler(	const ServerConfig& server_config,
-                       	const http::Request& request,
-                       	http::Response& response,
-						const std::string &script_path,
-						const std::string &interpreter)
-    : _server_config(server_config)
-    , _request(request)
+CGIHandler::CGIHandler(	const 	http::Request	&request,
+								http::Response	&response,
+						const 	std::string 	&script_path,
+						const 	std::string 	&interpreter)
+    : _request(request)
     , _response(response)
 	, _pipe_in()
 	, _pipe_out()
@@ -220,7 +218,7 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 	std::string script_path = location->root + request.head.uri.path;
 	std::string interpreter = it->second;
 
-    return new CGIHandler(server_config, request, response, script_path, interpreter);
+    return new CGIHandler(request, response, script_path, interpreter);
 }
 
 // Cette fonction vérifie si l'URI de la requête correspond à une location configurée pour le CGI. 
