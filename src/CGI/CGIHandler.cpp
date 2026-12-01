@@ -203,15 +203,11 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
                           const http::Request& request,
                           http::Response& response)
 {
-	std::string extention = request.get_extention();
-	if (extention.empty())
-		return NULL;
-
 	const LocationConfig *location = _find_location(server_config, request.head.uri.path);
 	if (!location || location->cgis.empty())
 		return NULL;
 
-	std::map<std::string, std::string>::const_iterator it = location->cgis.find(extention);
+	std::map<std::string, std::string>::const_iterator it = location->cgis.find(request.get_extention());
 	if (it == location->cgis.end())
 		return NULL;
 
@@ -245,7 +241,7 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 		return;
 	}
 
-	_child_pid = fork();											//comment: Ici le fils
+	_child_pid = fork();
 
 	if (_child_pid < 0)
 	{
@@ -320,7 +316,7 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 	close(pipe_out[1]);												//comment: Cerramos el extremo de escritura del pipe de entrada (el hijo lo usa)
 
 																	
-	if (_request.head.method == http::METHOD_GET || _request.head.method == http::METHOD_DELETE) 	//comment: Si es GET, cerramos el pipe_in inmediatamente (el hijo verá EOF en stdin)
+	if (_request.head.method == http::METHOD_GET || _request.head.method == http::METHOD_DELETE) 	//comment: si c'est un GET ou DELETE, on ferme le pipe d'entrée.
 	    close(pipe_in[1]);
 	else
 	{
