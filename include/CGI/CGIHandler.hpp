@@ -23,14 +23,15 @@ class CGIHandler : public net::PollTask
 		bool 					_child_finished;
 		size_t 					_body_offset; 					// pour suivre combien de données du body de la requête ont été écrites dans le pipe d'entrée du CGI
 
-	void _execute_cgi(const std::string &script_path, const std::string &interpreter);	
+	bool _execute_cgi(const std::string &script_path, const std::string &interpreter);
 		
 
 	public:
-		CGIHandler (const 	http::Request 	&request,
-							http::Response 	&response,
-					const 	std::string 	&script_path,
-					const 	std::string 	&interpreter);
+		CGIHandler (const http::Request &request, http::Response &response);
+		static CGIHandler *create(const http::Request &request,
+								  http::Response &response,
+								  const std::string &script_path,
+								  const std::string &interpreter);
 
 		Result 		resume 	(short events);
 		int 		fd		()				const;					

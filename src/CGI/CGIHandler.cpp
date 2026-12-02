@@ -45,10 +45,7 @@ const LocationConfig *_find_location(const ServerConfig &serverConfig, const std
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.
 	Il crée un processus fils pour exécuter le script, redirige les entrées/sorties via pipes.
 */
-CGIHandler::CGIHandler(	const 	http::Request	&request,
-								http::Response	&response,
-						const 	std::string 	&script_path,
-						const 	std::string 	&interpreter)
+CGIHandler::CGIHandler(const http::Request &request, http::Response &response)
     : _request(request)
     , _response(response)
 	, _pipe_in()
@@ -56,10 +53,23 @@ CGIHandler::CGIHandler(	const 	http::Request	&request,
 	, _child_pid(-1)
 	, _child_finished(false)
 	, _body_offset(0)
-{
-	_execute_cgi(script_path, interpreter);
-}
+{}
 
+CGIHandler *CGIHandler::create(const http::Request &request,
+                               http::Response &response,
+                               const std::string &script_path,
+                               const std::string &interpreter)
+{
+	CGIHandler *handler = new CGIHandler(request, response);
+	if (!handler->_execute_cgi(script_path, interpreter))
+	{
+		response.head().status_code = 500;
+		delete handler;
+
+		return NULL;
+	}
+	return handler;
+}
 
 /*
 Resume() est appelé par le Poller pour gérer les événements sur le pipe de sortie du CGI. 
@@ -214,31 +224,24 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 	std::string script_path = location->root + request.head.uri.path;
 	std::string interpreter = it->second;
 
-    return new CGIHandler(request, response, script_path, interpreter);
+	return CGIHandler::create(request, response, script_path, interpreter);
 }
 
 // Cette fonction vérifie si l'URI de la requête correspond à une location configurée pour le CGI. 
 // Si c'est le cas, elle retourne true, sinon false. Le RequestHandler utilise cette fonction pour
 // déterminer si la requête doit être traitée par le CGIHandler.
-void CGIHandler::_execute_cgi(const std::string &script_path, const std::string &interpreter)
+bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string &interpreter)
 {
 	int		pipe_in[2];
 	int 	pipe_out[2];
 
 	if (pipe(pipe_in) < 0)
-	{
-		_response.head().status_code 	= 500;
-		_child_finished 				= true;
-		return;
-	}
+		return false;
 	if (pipe(pipe_out) < 0)
 	{
 		close(pipe_in[0]);
 		close(pipe_in[1]);
-
-		_response.head().status_code 	= 500;
-		_child_finished 				= true;
-		return;
+		return false;
 	}
 
 	_child_pid = fork();
@@ -250,10 +253,7 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 
 		close(pipe_out[0]);
 		close(pipe_out[1]);
-
-		_response.head().status_code 	= 500;
-		_child_finished 				= true;
-		return;
+		return false;
 	}
 
 	if (_child_pid == 0)
@@ -325,5 +325,7 @@ void CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 	}
 	_pipe_out.reset(pipe_out[0]);
 	_pipe_out.set_non_blocking();
+
+	return true;
 }
 
