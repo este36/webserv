@@ -5,19 +5,31 @@ HttpConnexion::HttpConnexion(
 			net::TCPClient *client, 
 			const ServerConfig& server_config) :
 	_server_config(server_config),
-	_client(client)
+	_client(client),
+	_state(PERFORM_READ)										//comment(antuel): initialitation pour n'avoir pas d'information poubelle.
 {}
+
 
 HttpConnexion::~HttpConnexion()
 {
 	delete _client;
 }
 
-RequestHandler	HttpConnexion::dispatch_request(const http::Request& request)
-{
-	(void)request;
-	throw std::runtime_error("TODO");
+
+RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
+{	
+	std::string Extention = request.get_extention();
+
+	if (Extention.empty())
+		return NULL;											//CHOSIR QUOI FAIRE (quand il n'existe pas d'extention)
+	
+	if (Extention == ".py" || Extention == ".php")
+			return handle_cgi;
+
+	
+	throw std::runtime_error("TODO");						//CHOISIR QUOI FAIRE !!
 }
+
 
 void HttpConnexion::prepare_response()
 {
@@ -120,10 +132,11 @@ short HttpConnexion::events() const
 {
 	switch (_state)
 	{
-		case PERFORM_WRITE_HEAD: return POLLOUT;
-		case PERFORM_WRITE_BODY: return POLLOUT;
-		case PERFORM_READ: return POLLIN;
+		case PERFORM_WRITE_HEAD		: return POLLOUT;
+		case PERFORM_WRITE_BODY		: return POLLOUT;
+		case PERFORM_READ			: return POLLIN;
 		case WAIT_FOR_CHILD_RESPONSE: return 0;
 		default: throw std::runtime_error("unreachable");
 	}
 }
+
