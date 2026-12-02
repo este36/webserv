@@ -190,14 +190,47 @@ int parse_content_length(const std::string& value, std::size_t& result) //commen
     return 0;
 }
 
+int parse_transfer_encoding(const std::string& value)
+{
+    bool has_unsupported_coding = false;
+    std::size_t start = 0;
+
+    while (start <= value.size())
+    {
+        const std::size_t comma = value.find(',', start);
+        const std::size_t end = (comma == std::string::npos) ? value.size() : comma;
+        const std::size_t first = value.find_first_not_of(" \t", start);
+        if (first == std::string::npos || first >= end)
+            return 400;
+        const std::size_t last = value.find_last_not_of(" \t", end - 1);
+        const std::string coding = value.substr(first, last - first + 1);
+
+        if (ft::to_lower(coding) == "chunked")
+        {
+            if (comma != std::string::npos)
+                return 400;
+            return has_unsupported_coding ? 501 : 0;
+        }
+        if (comma == std::string::npos)
+            return 400;
+        has_unsupported_coding = true;
+
+        start = comma + 1;
+    }
+    return 400;
+}
+
 int parse_chunk_size(const std::string& line, std::size_t& result) //comment: Result en paramètre, pour renvoyer code_status
 {
     const std::size_t extension_start = line.find(';');
     std::size_t hex_end = (extension_start == std::string::npos) ? line.size() : extension_start;
 
+  if (extension_start != std::string::npos)
+  {
     while (hex_end > 0
         && (line[hex_end - 1] == ' ' || line[hex_end - 1] == '\t'))
         --hex_end;
+  }
 
     if (hex_end == 0)
         return 400;

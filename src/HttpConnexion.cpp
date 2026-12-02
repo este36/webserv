@@ -1,5 +1,6 @@
 #include "HttpConnexion.hpp"
 #include "ft/utils.hpp"
+#include <cerrno>
 
 HttpConnexion::HttpConnexion(
 			net::TCPClient *client, 
@@ -42,23 +43,30 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 	{
 		ssize_t ret = _client->receive();
 
-		if (ret < 0) // fatal error, we cancel the task
+		if (ret < 0)
+		{
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+				return net::PollTask::Result(net::PollTask::WAIT, NULL);
+
+			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+		}
+		if (ret == 0)
 			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 
 		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-    if (parse_status != 0)
-    {
-        _response.head().status_code = parse_status;
-        _response.head().headers.push_back(
-            std::make_pair("Connection", "close"));
+		if (parse_status > 0)
+		{
+			_response.head().status_code = parse_status;
+			_response.head().headers.push_back(
+				std::make_pair("Connection", "close"));
 
-        _close_after_response = true;
-        _state = PERFORM_WRITE_HEAD;
-        prepare_response();
-    }
-    else if (_request_parser.done())
-    {
+			_close_after_response = true;
+			_state = PERFORM_WRITE_HEAD;
+			prepare_response();
+		}
+		else if (parse_status == 0)
+		{
 			_state = PERFORM_WRITE_HEAD;
 
 			const http::Request& request = _request_parser.request();
@@ -72,7 +80,6 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 				_state = WAIT_FOR_CHILD_RESPONSE;
 				return net::PollTask::Result(net::PollTask::WAIT, child);
 			}
-
 			prepare_response();
 		}
 	}
