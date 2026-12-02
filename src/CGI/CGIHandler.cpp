@@ -6,8 +6,8 @@
 #include <iostream>
 #include <unistd.h>  				//fork, pipe, dup2, execve
 #include <sys/wait.h>				//waitpid
-#include <cstdlib>   				//exit
 #include <cerrno>					//errno
+#include <cstring>					//strerror
 
 
 // Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
@@ -309,7 +309,8 @@ bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 
 		execve(interpreter.c_str(), argv, envp);
 
-		exit(1);													//comment: le processus a eu un erreur
+		std::cout << "Error executing CGI script: " << strerror(errno) << std::endl;
+		_exit(127);													//comment: le processus a eu un erreur
 	}
 
 	close(pipe_in[0]);  											//comment: fermer les pipes inutiles. extreme de lecture du pipe d'entrée (le père n'en a pas besoin)
