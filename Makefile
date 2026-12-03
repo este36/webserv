@@ -36,12 +36,15 @@ SRCS =\
 	src/Server.cpp \
 	src/HttpConnexion.cpp \
 	src/HttpConnexionFactory.cpp \
+	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
 	tests/test_parsing_conf.cpp \
 	tests/test_url.cpp\
+	tests/test_request_parser.cpp \
+	tests/test_request_parser_auto.cpp
 
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\
