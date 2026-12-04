@@ -16,6 +16,7 @@ LIB_HTTP_SRCS =\
 	src/http/Request.cpp \
 	src/http/Response.cpp \
 	src/http/URL.cpp \
+	src/http/FileBody.cpp \
 
 LIB_NET_SRCS =\
 	src/net/Fd.cpp \
