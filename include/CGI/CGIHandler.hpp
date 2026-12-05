@@ -33,9 +33,13 @@ class CGIHandler : public net::PollTask
 								  const std::string &script_path,
 								  const std::string &interpreter);
 
+		~CGIHandler();
+
 		Result 		resume 	(short events);
 		int 		fd		()				const;					
 		short		events	()				const;
+
+		void _kill_child();
 };
 
 #endif //CGIHANDLER_HPP

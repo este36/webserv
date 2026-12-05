@@ -3,12 +3,23 @@
 #include "LocationConfig.hpp"
 #include "RequestHandler.hpp"
 #include "ft/utils.hpp"
+#include "net/Fd.hpp"
 #include <iostream>
 #include <unistd.h>  				//fork, pipe, dup2, execve
 #include <sys/wait.h>				//waitpid
 #include <cerrno>					//errno
 #include <cstring>					//strerror
 
+
+void  CGIHandler::_kill_child()
+{
+	if (_child_pid > 0)
+	{
+		kill(_child_pid, SIGKILL);
+		waitpid(_child_pid, NULL, 0);
+		_child_pid = -1;
+	}
+}
 
 // Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
 // Retourne NULL si aucune location ne correspond.
@@ -71,6 +82,14 @@ CGIHandler *CGIHandler::create(	const 	http::Request 	&request,
 	return handler;
 }
 
+CGIHandler::~CGIHandler()
+{
+	_kill_child();
+
+	_pipe_in.reset();
+	_pipe_out.reset();
+}
+
 /*
 Resume() est appelé par le Poller pour gérer les événements sur le pipe de sortie du CGI. 
 Il lit les données du pipe et les stocke dans _output_buffer. Quand le pipe est fermé 
@@ -86,12 +105,16 @@ net::PollTask::Result CGIHandler::resume(short revents)
 		
 		if (bytes_written < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR || errno == EPIPE)			//comment: Si le pipe est plein, on attend la prochaine fois que le pipe sera prêt à être écrit
+			if (errno == EAGAIN || errno == EWOULDBLOCK)			//comment: Si le pipe est plein, on attend la prochaine fois que le pipe sera prêt à être écrit
 				return Result(net::PollTask::WAIT);
 			
 			_response.head().status_code 	= 500;
 			_child_finished 				= true;
 
+			if (_pipe_in.get() != -1)
+				_pipe_in.reset();
+
+			_kill_child();
 			return Result(net::PollTask::FINISHED);
 		}
 
@@ -120,16 +143,30 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			_response.head().status_code 	= 500;
 			_child_finished 				= true;
 
+			_kill_child();
+
 			return Result(net::PollTask::FINISHED);
 		}
 		else if (bytes_read == 0)										//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
 		{
 			_child_finished = true;
-			waitpid(_child_pid, NULL, 0);
+			int status;
+			pid_t ret = waitpid(_child_pid, &status, 0);
+			_child_pid = -1;
+
+			if (ret == -1 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+			{
+				_response.head().status_code = 500;
+				return Result(net::PollTask::FINISHED);
+			}
 
 			size_t header_end = _output_buffer.find("\r\n\r\n");
 			if (header_end == std::string::npos)						//comment: Si la sortie du CGI ne contient pas de headers HTTP valides, on retourne une erreur 500
+			{
 				_response.head().status_code = 500;
+				_kill_child();
+				return Result(net::PollTask::FINISHED);
+			}
 			else
 			{
 				std::string 	headers_raw = _output_buffer.substr(0, header_end);
@@ -261,8 +298,6 @@ bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 		dup2(pipe_in[0], STDIN_FILENO);
 		dup2(pipe_out[1], STDOUT_FILENO);	
 
-		dup2(pipe_out[1], STDERR_FILENO);
-
 		close(pipe_in[0]);
 		close(pipe_in[1]);
 
@@ -309,8 +344,7 @@ bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 
 		execve(interpreter.c_str(), argv, envp);
 
-		std::cout << "Error executing CGI script: " << strerror(errno) << std::endl;
-		_exit(127);													//comment: le processus a eu un erreur
+		_exit(127);
 	}
 
 	close(pipe_in[0]);  											//comment: fermer les pipes inutiles. extreme de lecture du pipe d'entrée (le père n'en a pas besoin)
