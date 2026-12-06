@@ -65,6 +65,8 @@ bool ConfigParser::_controlSpaceAndAlphanumeric(const std::string &name)
 {
     if (name.empty())
         return true;
+	else if (name == "localhost")
+		return false;
 
     for (size_t i = 0; i < name.size(); i++) 					//comment: On accepte "isalnum" et seulement "." "_" et "-"
     {
