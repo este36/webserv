@@ -1,12 +1,15 @@
 #include "HttpConnexion.hpp"
 #include "ft/utils.hpp"
+#include <cerrno>
 
 HttpConnexion::HttpConnexion(
 			net::TCPClient *client, 
 			const ServerConfig& server_config) :
 	_server_config(server_config),
 	_client(client),
-	_state(PERFORM_READ)										//comment(antuel): initialitation pour n'avoir pas d'information poubelle.
+	_request_parser(server_config.client_max_body_size),
+	_state(PERFORM_READ),
+	_close_after_response(false)
 {}
 
 
@@ -51,12 +54,29 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 	{
 		ssize_t ret = _client->receive();
 
-		if (ret < 0) // fatal error, we cancel the task
+		if (ret < 0)
+		{
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+				return net::PollTask::Result(net::PollTask::WAIT, NULL);
+
+			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+		}
+		if (ret == 0)
 			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 
-		_request_parser.feed(_client->received_data(), _client->received_length());
+		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-		if (_request_parser.done())
+		if (parse_status > 0)
+		{
+			_response.head().status_code = parse_status;
+			_response.head().headers.push_back(
+				std::make_pair("Connection", "close"));
+
+			_close_after_response = true;
+			_state = PERFORM_WRITE_HEAD;
+			prepare_response();
+		}
+		else if (parse_status == 0)
 		{
 			_state = PERFORM_WRITE_HEAD;
 
@@ -71,7 +91,6 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 				_state = WAIT_FOR_CHILD_RESPONSE;
 				return net::PollTask::Result(net::PollTask::WAIT, child);
 			}
-
 			prepare_response();
 		}
 	}
@@ -85,6 +104,8 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		{
 			if (_response.body() != NULL)
 				_state = PERFORM_WRITE_BODY;
+			else if (_close_after_response) //FINISHED en cas d'erreur dans le parsing de requête.
+				return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 			else
 			{
 				_state = PERFORM_READ; // no more data to send, back to reading
