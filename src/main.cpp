@@ -6,7 +6,11 @@
 
 int main()
 {
-	signal(SIGPIPE, SIG_IGN); 	//Ignore SIGPIPE pour éviter que le serveur ne se termine lorsqu'il écrit dans un socket fermé par le client.
+	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
+	{
+		std::cerr << "Failed to ignore SIGPIPE signal" << std::endl;
+		return 1;
+	}
 	
 	//le reste du serveur...
 	return 0;
