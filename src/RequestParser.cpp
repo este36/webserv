@@ -11,9 +11,6 @@ const std::size_t MAX_REQUEST_TARGET_SIZE = 16 * 1024;
 const std::size_t MAX_REQUEST_LINE_SIZE = MAX_REQUEST_TARGET_SIZE + 32;
 const std::size_t MAX_HEADER_LINE_SIZE = 8 * 1024;
 const std::size_t MAX_HEADER_SECTION_SIZE = 32 * 1024;
-/* 	(void)src;
-	(void)len;
-	throw std::runtime_error("TODO"); */
 }
 
 RequestParser::RequestParser(const std::size_t max_body_size) :
