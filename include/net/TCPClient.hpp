@@ -28,7 +28,7 @@ public:
 	const char		*received_data() const;
 	std::size_t		received_length();
 
-	// return value is the result from recv(), or 0 if no pending bytes to receive
+	// return value is the result from recv(), >0 = bytes read, 0 = client closed, -1 = error.
 	// The data is stored in the recv_temp_buffer
 	ssize_t receive();
 
