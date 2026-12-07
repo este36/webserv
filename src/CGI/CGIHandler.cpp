@@ -98,7 +98,7 @@ Il lit les données du pipe et les stocke dans _output_buffer. Quand le pipe est
 */
 net::PollTask::Result CGIHandler::resume(short revents)
 {
-	if (_pipe_in.get() != -1 && (revents & POLLOUT)) 													//On peut ecrire dans le pipe d'entrée du CGI (le fils lit depuis ce pipe)?
+	if (_pipe_in.get() != -1 && (revents & POLLOUT)) 																//On peut ecrire dans le pipe d'entrée du CGI (le fils lit depuis ce pipe)?
 	{
 		ssize_t bytes_written = write(	_pipe_in.get(), 
 										_request.body.c_str() + _body_offset,
@@ -106,7 +106,7 @@ net::PollTask::Result CGIHandler::resume(short revents)
 		
 		if (bytes_written < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK)												//comment: Si le pipe est plein, on attend la prochaine fois que le pipe sera prêt à être écrit
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)											//comment: Si le pipe est plein, on attend la prochaine fois que le pipe sera prêt à être écrit
 				return Result(net::PollTask::WAIT);
 			
 			_response.head().status_code 	= 500;
@@ -138,7 +138,7 @@ net::PollTask::Result CGIHandler::resume(short revents)
 
 		if (bytes_read < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK)												//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)												//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
 				return Result(net::PollTask::WAIT);
 
 			_response.head().status_code 	= 500;
