@@ -2,6 +2,30 @@
 #include "ft/utils.hpp"
 #include <cerrno>
 
+static bool route_matches(const std::string& path, const std::string& route)
+{
+	if (route == "/")
+		return !path.empty() && path[0] == '/';
+	if (path.compare(0, route.length(), route) != 0)
+		return false;
+	return path.length() == route.length()
+		|| route[route.length() - 1] == '/'
+		|| path[route.length()] == '/';
+}
+
+static std::string allowed_methods(const LocationConfig& location)
+{
+	std::string result;
+	for (std::vector<std::string>::const_iterator it = location.accepts_methods.begin();
+		it != location.accepts_methods.end(); ++it)
+	{
+		if (!result.empty())
+			result += ", ";
+		result += *it;
+	}
+	return result;
+}
+
 HttpConnexion::HttpConnexion(
 			net::TCPClient *client, 
 			const ServerConfig& server_config) :
@@ -17,23 +41,68 @@ HttpConnexion::~HttpConnexion()
 	delete _client;
 }
 
-RequestHandler	HttpConnexion::dispatch_request(const http::Request& request)
+RequestHandler HttpConnexion::dispatch_request(
+					const http::Request& request,
+					const LocationConfig *&selected_location,
+					http::Response& response)
 {
-	(void)request;
-	throw std::runtime_error("TODO");
+	const LocationConfig *location = NULL;
+	selected_location = NULL;
+	for (std::vector<LocationConfig>::const_iterator it = _server_config.location.begin();
+		it != _server_config.location.end(); ++it)
+	{
+		if (route_matches(request.head.uri.path, it->path)
+			&& (location == NULL || it->path.length() > location->path.length()))
+			location = &*it;
+	}
+	if (location == NULL)
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
+	selected_location = location;
+
+	const std::string method = ft::to_string(request.head.method);
+	bool is_allowed = false;
+	for (std::vector<std::string>::const_iterator it = location->accepts_methods.begin();
+		it != location->accepts_methods.end(); ++it)
+	{
+		if (*it == method)
+		{
+			is_allowed = true;
+			break;
+		}
+	}
+	if (!is_allowed)
+	{
+		response.head().status_code = 405;
+		response.head().headers.push_back(
+			std::make_pair("Allow", allowed_methods(*location)));
+		return NULL;
+	}
+
+	if (request.head.method == http::METHOD_POST)
+		return handle_upload;
+
+	response.head().status_code = 501;
+	return NULL;
 }
 
 void HttpConnexion::prepare_response()
 {
 	_head_buffer.clear();
 
-	if (_response.body() != NULL)
-	{
-		_response.head().headers.push_back(
-			std::make_pair("Content-Length", ft::to_string(_response.body()->size()))
-		);
-	}
+	const int status = _response.head().status_code;
+	const bool body_forbidden = (status >= 100 && status < 200) || status == 204 || status == 304;
 
+	if (!body_forbidden)
+	{
+		const std::size_t body_size =
+			_response.body() != NULL ? _response.body()->size() : 0;
+
+		_response.head().headers.push_back(
+			std::make_pair("Content-Length", ft::to_string(body_size)));
+	}
 	_head_buffer += ft::to_string(_response.head());
 }
 
@@ -71,14 +140,16 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 			const http::Request& request = _request_parser.request();
 
-			RequestHandler handler = dispatch_request(request);
-
-			net::PollTask *child = handler(_server_config, request, _response);
-
-			if (child != NULL)
+			const LocationConfig *location = NULL;
+			RequestHandler handler = dispatch_request(request, location, _response);
+			if (handler != NULL)
 			{
-				_state = WAIT_FOR_CHILD_RESPONSE;
-				return net::PollTask::Result(net::PollTask::WAIT, child);
+				net::PollTask *child = handler(_server_config, *location, request, _response);
+				if (child != NULL)
+				{
+					_state = WAIT_FOR_CHILD_RESPONSE;
+					return net::PollTask::Result(net::PollTask::WAIT, child);
+				}
 			}
 			prepare_response();
 		}
@@ -98,6 +169,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 			else
 			{
 				_state = PERFORM_READ; // no more data to send, back to reading
+				_response.reset();
 				_request_parser.reset();
 			}
 		}
@@ -119,6 +191,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		if (send_ret == 0 && chunk_ret == 0) // no more data to process in the body, and everything is now sent to client.
 		{
 			_state = PERFORM_READ;
+			_response.reset();
 			_request_parser.reset();
 		}
 		else

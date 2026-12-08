@@ -21,6 +21,17 @@ Response::~Response()
 		delete _body;
 }
 
+void Response::reset(int status_code)
+{
+	if (_body != NULL)
+	{
+		delete _body;
+		_body = NULL;
+	}
+	_head = ResponseHead();
+	_head.status_code = status_code;
+}
+
 const ResponseHead& Response::head() const { return _head; }
 ResponseHead& Response::head() { return _head; }
 

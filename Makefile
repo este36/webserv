@@ -36,6 +36,7 @@ SRCS =\
 	src/Server.cpp \
 	src/HttpConnexion.cpp \
 	src/HttpConnexionFactory.cpp \
+	src/UploadHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 

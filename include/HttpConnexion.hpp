@@ -29,9 +29,11 @@ class HttpConnexion : public net::PollTask
 
 	State				_state;
   bool        _close_after_response;
-	// `dispatch_request` act as the router of the server.
-	// It takes a complete request, check it with the config, and returns the corresponding handler
-	RequestHandler	dispatch_request(const http::Request& request);
+	// Routes a complete request; NULL means the response was set directly.
+	RequestHandler	dispatch_request(
+				const http::Request& request,
+				const LocationConfig *&location,
+				http::Response& response);
 
 	void prepare_response();
 

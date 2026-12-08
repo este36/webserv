@@ -31,6 +31,7 @@ public:
 
 	// non-explicit which means `Response resp = 200;` is ok.
 	Response(int status_code = 200);
+	void reset(int status_code = 200);
 	~Response();
 
 	const ResponseHead& head() const;
