@@ -30,10 +30,12 @@ struct Request
 {
 	RequestHead	head;
 	std::string	body;
+
+	std::string		get_extention() const;
 	Headers 		trailers;
 };
 
-std::ostream& operator<<(std::ostream& out, const Request& request);
+std::ostream& 	operator<<(std::ostream& out, const Request& request);
 
 }
 

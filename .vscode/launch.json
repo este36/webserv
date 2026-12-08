@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": false,
-      "cwd": "/home/antuel/Documents/Webserver-GITHUB/src",
-      "program": "/home/antuel/Documents/Webserver-GITHUB/src/build/Debug/outDebug",
+      "cwd": "/home/antuel/Documents/Webserver-GITHUB/src/CGI",
+      "program": "/home/antuel/Documents/Webserver-GITHUB/src/CGI/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
