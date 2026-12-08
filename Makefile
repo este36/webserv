@@ -17,6 +17,8 @@ LIB_HTTP_SRCS =\
 	src/http/Response.cpp \
 	src/http/URL.cpp \
 	src/http/FileBody.cpp \
+	src/http/PlainBody.cpp \
+	src/http/AStreamableBody.cpp \
 
 LIB_NET_SRCS =\
 	src/net/Fd.cpp \
@@ -39,6 +41,7 @@ SRCS =\
 	src/HttpConnexionFactory.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
+	src/CGI/CGIHandler.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
@@ -52,12 +55,12 @@ NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTaskFactory.cpp\
 	src/net/example/server.cpp\
 
-
 OBJS = $(SRCS:src/%.cpp=obj/%.o)
-DEPS = $(OBJS:.o=.d)
 TESTS = $(TESTS_SRCS:tests/%.cpp=tests/bin/%.out)
 TESTS_OBJS = $(filter-out obj/main.o,$(OBJS))
 NET_EXAMPLE_OBJS = $(filter-out obj/main.o,$(OBJS)) $(NET_EXAMPLE_SRCS:src/%.cpp=obj/%.o)
+
+DEPS = $(sort $(OBJS:.o=.d) $(NET_EXAMPLE_DEPS:.o=.d) $(TESTS_OBJS:.o=.d))
 
 .PHONY: all clean fclean re test_cgi tests
 
@@ -82,7 +85,6 @@ obj/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -MMD -MP -c $< -o $@
 
-
 -include $(DEPS)
 
 run_tests: $(TESTS_OBJS) $(TESTS)
@@ -91,7 +93,6 @@ run_tests: $(TESTS_OBJS) $(TESTS)
 tests/bin/%.out: tests/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(TESTS_OBJS) $< -o $@
-
 
 clean:
 	rm -rf obj

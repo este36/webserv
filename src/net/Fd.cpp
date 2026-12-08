@@ -17,7 +17,7 @@ int Fd::get() const { return _fd; }
 void Fd::reset(int fd)
 {
 	if (_fd != -1)
-		close(fd);
+		close(_fd);
 	_fd = fd;
 }
 

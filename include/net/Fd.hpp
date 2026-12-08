@@ -16,11 +16,11 @@ public:
 	explicit Fd(int fd = -1);
 	~Fd();
 
-	int get() const;
-	void reset(int fd = -1);
-	int release();
+	int 	get() const;
+	void 	reset(int fd = -1);
+	int 	release();
 
-	bool set_non_blocking();
+	bool 	set_non_blocking();
 };
 
 }
