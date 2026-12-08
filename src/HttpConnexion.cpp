@@ -36,6 +36,7 @@ HttpConnexion::HttpConnexion(
 	_close_after_response(false)
 {}
 
+
 HttpConnexion::~HttpConnexion()
 {
 	delete _client;
@@ -86,7 +87,7 @@ RequestHandler HttpConnexion::dispatch_request(
 
 	response.head().status_code = 501;
 	return NULL;
-}
+
 
 void HttpConnexion::prepare_response()
 {
@@ -215,10 +216,11 @@ short HttpConnexion::events() const
 {
 	switch (_state)
 	{
-		case PERFORM_WRITE_HEAD: return POLLOUT;
-		case PERFORM_WRITE_BODY: return POLLOUT;
-		case PERFORM_READ: return POLLIN;
+		case PERFORM_WRITE_HEAD		: return POLLOUT;
+		case PERFORM_WRITE_BODY		: return POLLOUT;
+		case PERFORM_READ			: return POLLIN;
 		case WAIT_FOR_CHILD_RESPONSE: return 0;
 		default: throw std::runtime_error("unreachable");
 	}
 }
+

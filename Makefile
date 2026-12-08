@@ -16,6 +16,8 @@ LIB_HTTP_SRCS =\
 	src/http/Request.cpp \
 	src/http/Response.cpp \
 	src/http/URL.cpp \
+	src/http/PlainBody.cpp \
+	src/http/AStreamableBody.cpp \
 
 LIB_NET_SRCS =\
 	src/net/Fd.cpp \
@@ -39,6 +41,7 @@ SRCS =\
 	src/UploadHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
+	src/CGI/CGIHandler.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
@@ -51,7 +54,6 @@ NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\
 	src/net/example/EchoTaskFactory.cpp\
 	src/net/example/server.cpp\
-
 
 OBJS = $(SRCS:src/%.cpp=obj/%.o)
 TESTS = $(TESTS_SRCS:tests/%.cpp=tests/bin/%.out)
@@ -83,7 +85,6 @@ obj/%.o: src/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -MMD -MP -c $< -o $@
 
-
 -include $(DEPS)
 
 run_tests: $(TESTS_OBJS) $(TESTS)
@@ -92,7 +93,6 @@ run_tests: $(TESTS_OBJS) $(TESTS)
 tests/bin/%.out: tests/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(TESTS_OBJS) $< -o $@
-
 
 clean:
 	rm -rf obj
