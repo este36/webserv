@@ -1,6 +1,5 @@
 #include "HttpConnexion.hpp"
 #include "ft/utils.hpp"
-#include <cerrno>
 
 static bool route_matches(const std::string& path, const std::string& route)
 {
@@ -87,6 +86,7 @@ RequestHandler HttpConnexion::dispatch_request(
 
 	response.head().status_code = 501;
 	return NULL;
+}
 
 
 void HttpConnexion::prepare_response()
@@ -113,14 +113,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 	{
 		ssize_t ret = _client->receive();
 
-		if (ret < 0)
-		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-				return net::PollTask::Result(net::PollTask::WAIT, NULL);
-
-			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
-		}
-		if (ret == 0)
+		if (ret <= 0) // Ferme la connexion si erreur ou 0 octets
 			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 
 		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
