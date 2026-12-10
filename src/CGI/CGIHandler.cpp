@@ -165,7 +165,6 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			if (header_end == std::string::npos)														//comment: Si la sortie du CGI ne contient pas de headers HTTP valides, on retourne une erreur 500
 			{
 				_response.head().status_code = 500;
-				_kill_child();
 				return Result(net::PollTask::FINISHED);
 			}
 			else
@@ -255,11 +254,24 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 	if (!location || location->cgis.empty())
 		return NULL;
 
+	std::string script_path = location->root + request.head.uri.path;
+
+	if (access(script_path.c_str(), F_OK) != 0)								//comment: Vérifie si le script existe, sinon retourne 404
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
+	else if (access(script_path.c_str(),R_OK | X_OK) != 0)					//comment: Vérifie si le script est lisible et exécutable, sinon retourne 403
+	{
+		response.head().status_code = 403;
+		return NULL;
+	}
+
 	std::map<std::string, std::string>::const_iterator it = location->cgis.find(request.get_extention());
 	if (it == location->cgis.end())
 		return NULL;
 
-	std::string script_path = location->root + request.head.uri.path;
+
 	std::string interpreter = it->second;
 
 	return CGIHandler::create(request, response, script_path, interpreter);
