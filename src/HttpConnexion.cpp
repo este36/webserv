@@ -109,44 +109,17 @@ void HttpConnexion::prepare_response()
 
 net::PollTask::Result	HttpConnexion::resume(short revents)
 {
+  int  parse_status = -1; // Initialisé en attente
 	if (_state == PERFORM_READ && revents & POLLIN)
 	{
 		ssize_t ret = _client->receive();
 
-		if (ret <= 0) // Ferme la connexion si erreur ou 0 octets
+		if (ret <= 0) // Ferme connexion si erreur ou 0 octets
 			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
 
-		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
+		parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-		if (parse_status > 0)
-		{
-			_response.head().status_code = parse_status;
-			_response.head().headers.push_back(
-				std::make_pair("Connection", "close"));
 
-			_close_after_response = true;
-			_state = PERFORM_WRITE_HEAD;
-			prepare_response();
-		}
-		else if (parse_status == 0)
-		{
-			_state = PERFORM_WRITE_HEAD;
-
-			const http::Request& request = _request_parser.request();
-
-			const LocationConfig *location = NULL;
-			RequestHandler handler = dispatch_request(request, location, _response);
-			if (handler != NULL)
-			{
-				net::PollTask *child = handler(_server_config, *location, request, _response);
-				if (child != NULL)
-				{
-					_state = WAIT_FOR_CHILD_RESPONSE;
-					return net::PollTask::Result(net::PollTask::WAIT, child);
-				}
-			}
-			prepare_response();
-		}
 	}
 	else if (_state == PERFORM_WRITE_HEAD && revents & POLLOUT)
 	{
@@ -165,6 +138,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 				_state = PERFORM_READ; // no more data to send, back to reading
 				_response.reset();
 				_request_parser.reset();
+				parse_status = _request_parser.feed(NULL, 0); // Couvre les doubles requêtes et sans body
 			}
 		}
 
@@ -187,11 +161,39 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 			_state = PERFORM_READ;
 			_response.reset();
 			_request_parser.reset();
+			parse_status = _request_parser.feed(NULL, 0);
 		}
 		else
 		{
 			_body_buffer.erase(0, send_ret);
 		}
+	}
+	if (parse_status > 0)
+	{
+		_response.head().status_code = parse_status;
+		_response.head().headers.push_back(std::make_pair("Connection", "close"));
+		_close_after_response = true;
+		_state = PERFORM_WRITE_HEAD;
+		prepare_response();
+	}
+	else if (parse_status == 0)
+	{
+		_state = PERFORM_WRITE_HEAD;
+
+		const http::Request& request = _request_parser.request();
+
+		const LocationConfig *location = NULL;
+		RequestHandler handler = dispatch_request(request, location, _response);
+		if (handler != NULL)
+		{
+			net::PollTask *child = handler(_server_config, *location, request, _response);
+			if (child != NULL)
+			{
+				_state = WAIT_FOR_CHILD_RESPONSE;
+				return net::PollTask::Result(net::PollTask::WAIT, child);
+			}
+		}
+		prepare_response();
 	}
 	return net::PollTask::Result(net::PollTask::WAIT, NULL);
 }

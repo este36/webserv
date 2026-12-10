@@ -15,13 +15,13 @@ ssize_t TCPClient::receive()
 {
 	ssize_t n = recv(_fd.get(), recv_temp_buffer, recv_temp_buffer_capacity, 0);
 
-	if (n == -1) // Erreur de lecture
+	if (n == -1) //Error
 	{
 		recv_temp_buffer_length = 0;
 		return -1;
 	}
 	recv_temp_buffer_length = static_cast<std::size_t>(n);
-	return n; // 0 si connexion fermée.
+	return n; // return 0 if there is not anymore data to receive
 }
 
 ssize_t TCPClient::send(const std::string& in)
