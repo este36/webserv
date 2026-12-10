@@ -38,8 +38,12 @@ const LocationConfig *_find_location(const ServerConfig &serverConfig, const std
 		if (uri_path.empty())
 			continue;
 
-		if (uri_path.length() >= loc_path.length() && 
-			uri_path.substr(0, loc_path.length()) == loc_path) 												//comment: Vérifie si l'URI commence par le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
+		if (	uri_path.length() >= loc_path.length() 				&&
+				uri_path.substr(0, loc_path.length()) == loc_path 	&&									//comment: Vérifie si l'URI commence par le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
+				(uri_path[loc_path.length()] == '/')				||									//comment: Vérifie si l'URI a un '/' après le chemin de la location (ex: /cgi-bin/test.py)
+				uri_path.length() == loc_path.length() 				|| 									//comment: Vérifie si l'URI est exactement le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
+				loc_path[loc_path.length() - 1] == '/'				||									//comment: Vérifie si le chemin de la location se termine par un '/' (ex: /cgi-bin/)
+				uri_path[loc_path.length()] 	== '/') 												//comment: Vérifie si l'URI a un '/' après le chemin de la location (ex: /cgi-bin/test.py)
 		{
 			if (loc_path.length() > longest_match)															//Si le path est encore plus specifique (plus long...), encore mieux (comme GNIX).
 			{
@@ -261,7 +265,7 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 		response.head().status_code = 404;
 		return NULL;
 	}
-	else if (access(script_path.c_str(),R_OK | X_OK) != 0)					//comment: Vérifie si le script est lisible et exécutable, sinon retourne 403
+	else if (access(script_path.c_str(),R_OK) != 0)						//comment: Vérifie si le script est lisible, sinon retourne 403
 	{
 		response.head().status_code = 403;
 		return NULL;

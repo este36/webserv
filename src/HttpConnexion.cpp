@@ -24,13 +24,13 @@ RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
 	std::string Extention = request.get_extention();
 
 	if (Extention.empty())
-		return NULL;											//CHOSIR QUOI FAIRE (quand il n'existe pas d'extention)
+		return NULL;
 	
 	if (Extention == ".py" || Extention == ".php")
 			return handle_cgi;
 
 	
-	throw std::runtime_error("TODO");						//CHOISIR QUOI FAIRE !!
+	throw std::runtime_error("TODO");
 }
 
 
