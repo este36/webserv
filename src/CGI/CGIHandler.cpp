@@ -24,38 +24,40 @@ void  CGIHandler::_kill_child()
 
 // Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
 // Retourne NULL si aucune location ne correspond.
-const LocationConfig *_find_location(const ServerConfig &serverConfig, const std::string &uri_path)
+const LocationConfig *_find_location( const ServerConfig &serverConfig, const std::string &uri_path)
 {
-	const LocationConfig 	*match 			= NULL;
-	size_t 					longest_match 	= 0;
+	const LocationConfig *match = NULL;
+	size_t longest_match = 0;
 
-	for (size_t i = 0; i < serverConfig.location.size(); i++)
+	for (size_t i = 0; i < serverConfig.location.size(); ++i)
 	{
-		const LocationConfig	&current_loc 	= serverConfig.location[i];
-		const std::string 		&loc_path 		= current_loc.path;
+		const LocationConfig &current_loc = serverConfig.location[i];
+		const std::string &loc_path = current_loc.path;
 
-
-		if (uri_path.empty())
+		if (loc_path.empty() || uri_path.empty()) //comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
 			continue;
 
-		if (	uri_path.length() >= loc_path.length() 				&&
-				uri_path.substr(0, loc_path.length()) == loc_path 	&&									//comment: Vérifie si l'URI commence par le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
-				(uri_path[loc_path.length()] == '/')				||									//comment: Vérifie si l'URI a un '/' après le chemin de la location (ex: /cgi-bin/test.py)
-				uri_path.length() == loc_path.length() 				|| 									//comment: Vérifie si l'URI est exactement le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
-				loc_path[loc_path.length() - 1] == '/'				||									//comment: Vérifie si le chemin de la location se termine par un '/' (ex: /cgi-bin/)
-				uri_path[loc_path.length()] 	== '/') 												//comment: Vérifie si l'URI a un '/' après le chemin de la location (ex: /cgi-bin/test.py)
+		if (uri_path.length() < loc_path.length()) //comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
+			continue;
+
+		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
+			continue;
+
+		const bool path_boundary =						//comment: Vérifie si la correspondance est sur une frontière de chemin (ex: /cgi-bin/ vs /cgi-bin/script.py)
+			uri_path.length() == loc_path.length()
+			|| loc_path[loc_path.length() - 1] == '/'
+			|| uri_path[loc_path.length()] == '/';
+
+		if (path_boundary && loc_path.length() > longest_match)
 		{
-			if (loc_path.length() > longest_match)															//Si le path est encore plus specifique (plus long...), encore mieux (comme GNIX).
-			{
-				match 		= &current_loc;
-				longest_match 	= loc_path.length();
-			}
-			
+			match = &current_loc;
+			longest_match = loc_path.length();
 		}
 	}
 
 	return match;
 }
+
 
 /* 
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.

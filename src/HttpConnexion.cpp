@@ -24,13 +24,13 @@ RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
 	std::string Extention = request.get_extention();
 
 	if (Extention.empty())
-		return NULL;
+		return NULL;											//CHOSIR QUOI FAIRE (quand il n'existe pas d'extention)
 	
 	if (Extention == ".py" || Extention == ".php")
 			return handle_cgi;
 
 	
-	throw std::runtime_error("TODO");
+	throw std::runtime_error("TODO");						//CHOISIR QUOI FAIRE !!
 }
 
 
@@ -84,14 +84,22 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 			RequestHandler handler = dispatch_request(request);
 
-			net::PollTask *child = handler(_server_config, request, _response);
-
-			if (child != NULL)
+			if (handler == NULL)
 			{
-				_state = WAIT_FOR_CHILD_RESPONSE;
-				return net::PollTask::Result(net::PollTask::WAIT, child);
+				_response.head().status_code = 404;
+				prepare_response();
 			}
-			prepare_response();
+			else
+			{
+				net::PollTask *child = handler(_server_config, request, _response);
+
+				if (child != NULL)
+				{
+					_state = WAIT_FOR_CHILD_RESPONSE;
+					return net::PollTask::Result(net::PollTask::WAIT, child);
+				}
+				prepare_response();
+			}
 		}
 	}
 	else if (_state == PERFORM_WRITE_HEAD && revents & POLLOUT)
