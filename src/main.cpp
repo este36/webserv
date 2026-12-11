@@ -15,44 +15,34 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	Config config;
-
 	try
 	{
-		config = ConfigParser().parse("config/default.conf");
-	}
-	catch (const std::exception& e)
-	{
-		std::cerr << "Error: " << e.what() << std::endl;
-		return 1;
-	}
+		Config config = ConfigParser().parse(argv[1]);
 
-	// ignore SIGPIPE signals (can be triggered in CGI handlers)
-	if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
-	{
-		std::cerr << "Failed to ignore SIGPIPE signal" << std::endl;
-		return 1;
-	}
+		// ignore SIGPIPE signals (can be triggered in CGI handlers)
+		if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
+		{
+			std::cerr << "Failed to ignore SIGPIPE signal" << std::endl;
+			return 1;
+		}
 
-	net::PollScheduler scheduler;
-	scheduler.setup_signal_handlers();
-
-	typedef std::vector<ServerConfig> ServerConfigs;
-	const ServerConfigs& server_configs = config.servers;
+		net::PollScheduler scheduler;
+		scheduler.setup_signal_handlers();
 	
-	for (ServerConfigs::const_iterator it = server_configs.begin(); it != server_configs.end(); ++it)
-	{
-		scheduler.add(
-			new net::TCPListener(
-				it->server_name,
-				it->port,
-				HttpConnexionFactory(*it)
-			)
-		);
-	}
+		typedef std::vector<ServerConfig> ServerConfigs;
+		const ServerConfigs& server_configs = config.servers;
 
-	try
-	{
+		for (ServerConfigs::const_iterator it = server_configs.begin(); it != server_configs.end(); ++it)
+		{
+			scheduler.add(
+				new net::TCPListener(
+					it->server_name,
+					it->port,
+					HttpConnexionFactory(*it)
+				)
+			);
+		}
+
 		scheduler.run();
 	}
 	catch (const std::exception& e)
