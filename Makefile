@@ -89,6 +89,11 @@ obj/%.o: src/%.cpp
 run_tests: $(TESTS_OBJS) $(TESTS)
 	@TESTS_BINARIES="$(TESTS)" ./tests/run_all_tests.sh
 
+test_cgi: $(TESTS_OBJS)
+	@mkdir -p tests/bin
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(TESTS_OBJS) tests/test_cgi.cpp -o tests/bin/test_cgi.out
+	./tests/bin/test_cgi.out
+
 tests/bin/%.out: tests/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(TESTS_OBJS) $< -o $@
