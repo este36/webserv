@@ -8,8 +8,8 @@ HttpConnexion::HttpConnexion(
 	_server_config(server_config),
 	_client(client),
 	_request_parser(server_config.client_max_body_size),
-	_state(PERFORM_READ),
-	_close_after_response(false)
+	_should_close(false),
+	_state(PERFORM_READ)
 {}
 
 
@@ -22,15 +22,14 @@ HttpConnexion::~HttpConnexion()
 RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
 {	
 	std::string Extention = request.get_extention();
-
-	if (Extention.empty())
-		return NULL;											//CHOSIR QUOI FAIRE (quand il n'existe pas d'extention)
 	
 	if (Extention == ".py" || Extention == ".php")
 			return handle_cgi;
 
-	
-	throw std::runtime_error("TODO");						//CHOISIR QUOI FAIRE !!
+	if (request.head.method == http::METHOD_GET)
+		return handle_get;
+
+	return NULL;
 }
 
 
@@ -45,7 +44,22 @@ void HttpConnexion::prepare_response()
 		);
 	}
 
+	if (_response.is_error())
+		_response.head().headers.push_back(std::make_pair("Connection", "close"));
+
 	_head_buffer += ft::to_string(_response.head());
+}
+
+bool HttpConnexion::should_close()
+{
+	return _should_close || _response.is_error();
+}
+
+void HttpConnexion::reset()
+{
+	_state = PERFORM_READ;
+	_request_parser.reset();
+	_response.reset();
 }
 
 net::PollTask::Result	HttpConnexion::resume(short revents)
@@ -55,34 +69,38 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		ssize_t ret = _client->receive();
 
 		if (ret <= 0) // Ferme connexion si erreur ou 0 octets
-			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+			return net::PollTask::FINISHED;
 
 		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-		if (parse_status > 0)
+		if (parse_status != 0)
 		{
 			_response.head().status_code = parse_status;
-			_response.head().headers.push_back(
-				std::make_pair("Connection", "close"));
-
-			_close_after_response = true;
 			_state = PERFORM_WRITE_HEAD;
 			prepare_response();
 		}
-		else if (parse_status == 0)
+		else if (_request_parser.done())
 		{
 			_state = PERFORM_WRITE_HEAD;
 
 			const http::Request& request = _request_parser.request();
+			
+			if (http::check_header(request.head, "Connection", "close"))
+				_should_close = true;
 
 			RequestHandler handler = dispatch_request(request);
 
-			net::PollTask *child = handler(_server_config, request, _response);
-
-			if (child != NULL)
+			if (handler == NULL)
+				_response.head().status_code = 501;
+			else
 			{
-				_state = WAIT_FOR_CHILD_RESPONSE;
-				return net::PollTask::Result(net::PollTask::WAIT, child);
+				net::PollTask *child = handler(_server_config, request, _response);
+
+				if (child != NULL)
+				{
+					_state = WAIT_FOR_CHILD_RESPONSE;
+					return net::PollTask::Result(net::PollTask::WAIT, child);
+				}
 			}
 			prepare_response();
 		}
@@ -92,18 +110,15 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		ssize_t ret = _client->send(_head_buffer.data(), _head_buffer.length());
 
 		if (ret < 0) // fatal error, we cancel the task
-			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+			return net::PollTask::FINISHED;
 		if (ret == 0)
 		{
 			if (_response.body() != NULL)
 				_state = PERFORM_WRITE_BODY;
-			else if (_close_after_response) //FINISHED en cas d'erreur dans le parsing de requête.
-				return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+			else if (should_close())
+				return net::PollTask::FINISHED;
 			else
-			{
-				_state = PERFORM_READ; // no more data to send, back to reading
-				_request_parser.reset();
-			}
+				reset();
 		}
 
 		_head_buffer.erase(0, ret);
@@ -113,24 +128,25 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 		ssize_t chunk_ret = _response.body()->read_chunk(_body_buffer, 4098); // arbitrary chunk size
 
 		if (chunk_ret < 0) // fatal error, we cancel the task
-			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+			return net::PollTask::FINISHED;
 
 		ssize_t send_ret = _client->send(_body_buffer.data(), _body_buffer.length());
 
 		if (send_ret < 0) // fatal error, we cancel the task
-			return net::PollTask::Result(net::PollTask::FINISHED, NULL);
+			return net::PollTask::FINISHED;
 
 		if (send_ret == 0 && chunk_ret == 0) // no more data to process in the body, and everything is now sent to client.
 		{
-			_state = PERFORM_READ;
-			_request_parser.reset();
+			if (should_close())
+				return net::PollTask::FINISHED;
+			reset();
 		}
 		else
 		{
 			_body_buffer.erase(0, send_ret);
 		}
 	}
-	return net::PollTask::Result(net::PollTask::WAIT, NULL);
+	return net::PollTask::WAIT;
 }
 
 void HttpConnexion::on_child_finished(net::PollTask*)

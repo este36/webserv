@@ -30,8 +30,23 @@ void Response::set_body(AStreamableBody *sb)
 		throw std::runtime_error("body already set");
 	_body = sb;
 }
+
+void Response::reset()
+{
+	delete _body;
+	_body = NULL;
+	_head.headers.clear();
+	_head.status_code = 0;
+}
+
 AStreamableBody *Response::body() { return _body; }
 const AStreamableBody *Response::body() const { return _body; }
+
+bool Response::is_error() const
+{
+	int class_code = _head.status_code / 100;
+	return class_code == 5 || class_code == 4;
+}
 
 // Useful documentation:
 // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status

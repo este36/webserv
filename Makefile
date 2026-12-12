@@ -16,6 +16,7 @@ LIB_HTTP_SRCS =\
 	src/http/Request.cpp \
 	src/http/Response.cpp \
 	src/http/URL.cpp \
+	src/http/FileBody.cpp \
 	src/http/PlainBody.cpp \
 	src/http/AStreamableBody.cpp \
 
@@ -35,12 +36,12 @@ SRCS =\
 	src/ServerConfig.cpp \
 	src/ConfigParser.cpp \
 	src/ConfigTokensValidation.cpp \
-	src/Server.cpp \
 	src/HttpConnexion.cpp \
 	src/HttpConnexionFactory.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 	src/CGI/CGIHandler.cpp \
+	src/handle_get.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
