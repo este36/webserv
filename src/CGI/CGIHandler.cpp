@@ -24,34 +24,40 @@ void  CGIHandler::_kill_child()
 
 // Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
 // Retourne NULL si aucune location ne correspond.
-const LocationConfig *_find_location(const ServerConfig &serverConfig, const std::string &uri_path)
+const LocationConfig *_find_location( const ServerConfig &serverConfig, const std::string &uri_path)
 {
-	const LocationConfig 	*match 			= NULL;
-	size_t 					longest_match 	= 0;
+	const LocationConfig *match = NULL;
+	size_t longest_match = 0;
 
-	for (size_t i = 0; i < serverConfig.location.size(); i++)
+	for (size_t i = 0; i < serverConfig.location.size(); ++i)
 	{
-		const LocationConfig	&current_loc 	= serverConfig.location[i];
-		const std::string 		&loc_path 		= current_loc.path;
+		const LocationConfig &current_loc = serverConfig.location[i];
+		const std::string &loc_path = current_loc.path;
 
-
-		if (uri_path.empty())
+		if (loc_path.empty() || uri_path.empty()) 					//comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
 			continue;
 
-		if (uri_path.length() >= loc_path.length() && 
-			uri_path.substr(0, loc_path.length()) == loc_path) 												//comment: Vérifie si l'URI commence par le chemin de la location ex: http://localhost:8080/cgi-bin/test.py
+		if (uri_path.length() < loc_path.length()) 					//comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
+			continue;
+
+		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
+			continue;
+
+		const bool path_boundary =						//comment: Vérifie si la correspondance est sur une frontière de chemin (ex: /cgi-bin/ vs /cgi-bin/script.py)
+			uri_path.length() == loc_path.length()
+			|| loc_path[loc_path.length() - 1] == '/'
+			|| uri_path[loc_path.length()] == '/';
+
+		if (path_boundary && loc_path.length() > longest_match)
 		{
-			if (loc_path.length() > longest_match)															//Si le path est encore plus specifique (plus long...), encore mieux (comme GNIX).
-			{
-				match 		= &current_loc;
-				longest_match 	= loc_path.length();
-			}
-			
+			match = &current_loc;
+			longest_match = loc_path.length();
 		}
 	}
 
 	return match;
 }
+
 
 /* 
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.
@@ -124,21 +130,21 @@ net::PollTask::Result CGIHandler::resume(short revents)
 
 		if (_body_offset >= _request.body.size())
 		    _pipe_in.reset();
-        
-    return Result(net::PollTask::WAIT);
+
+		return Result(net::PollTask::WAIT);
 	}
 
 	if (_child_finished)
 		return net::PollTask::FINISHED;
 
-	if (revents & POLLIN)
+	if (revents & (POLLIN | POLLHUP))
 	{
 		char 		buffer[4096];
 		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer)); 						//comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
 
 		if (bytes_read < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)												//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)								//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
 				return Result(net::PollTask::WAIT);
 
 			_response.head().status_code 	= 500;
@@ -162,31 +168,92 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			}
 
 			size_t header_end = _output_buffer.find("\r\n\r\n");
-			if (header_end == std::string::npos)														//comment: Si la sortie du CGI ne contient pas de headers HTTP valides, on retourne une erreur 500
+			size_t separator_size = 4;
+			if (header_end == std::string::npos)
+			{
+				header_end = _output_buffer.find("\n\n");
+				separator_size = 2;
+			}
+			if (header_end == std::string::npos)
 			{
 				_response.head().status_code = 500;
-				_kill_child();
 				return Result(net::PollTask::FINISHED);
 			}
-			else
+
+			std::string headers_raw = _output_buffer.substr(0, header_end);
+			std::string body        = _output_buffer.substr(header_end + separator_size);
+
+			int  status_code       = 200;
+			bool has_content_type  = false;
+
+			size_t pos = 0;
+			while (pos < headers_raw.size())
 			{
-				std::string 	headers_raw = _output_buffer.substr(0, header_end);
-				std::string 	body 		= _output_buffer.substr(header_end + 4);
-
-				size_t colon = headers_raw.find(':');
-				if (colon != std::string::npos)
+				size_t line_end = headers_raw.find("\r\n", pos);
+				if (line_end == std::string::npos)
 				{
-					std::string header_name 	= headers_raw.substr(0, colon);
-					std::string header_value 	= headers_raw.substr(colon + 1);
-
-					_response.head().headers.push_back(std::make_pair(header_name, header_value)); 		//comment: On ajoute le header retourné par le CGI à la réponse HTTP
+					line_end = headers_raw.find("\n", pos);
+					if (line_end == std::string::npos)
+						line_end = headers_raw.size();
 				}
 
-				_response.head().status_code = 200;
-				_response.set_body(new http::PlainBody(body));
+				std::string line = headers_raw.substr(pos, line_end - pos);
+				if (line_end < headers_raw.size() && headers_raw[line_end] == '\r')
+					pos = line_end + 2;
+				else
+					pos = line_end + (line_end < headers_raw.size() ? 1 : 0);
+
+				if (line.empty())
+					continue;
+
+				size_t colon_pos = line.find(':');
+				if (colon_pos == std::string::npos)
+					continue;
+
+				std::string header_name  = line.substr(0, colon_pos);
+				std::string header_value = line.substr(colon_pos + 1);
+
+				// Trim de nombre y valor
+				size_t s = header_name.find_first_not_of(" \t");
+				size_t e = header_name.find_last_not_of(" \t");
+				header_name  = (s == std::string::npos) ? "" : header_name.substr(s, e - s + 1);
+
+				s = header_value.find_first_not_of(" \t");
+				e = header_value.find_last_not_of(" \t");
+				header_value = (s == std::string::npos) ? "" : header_value.substr(s, e - s + 1);
+
+				std::string lower = ft::to_lower(header_name);
+
+				if (lower == "status")
+				{
+					// Parsear "201 Created" → 201
+					int code = 0;
+					size_t i = 0;
+					while (i < header_value.size() && header_value[i] >= '0' && header_value[i] <= '9')
+					{
+						code = code * 10 + (header_value[i] - '0');
+						++i;
+					}
+					if (i >= 3 && code >= 100 && code <= 599)
+						status_code = code;
+
+					continue;
+				}
+
+				if (lower == "content-type")
+					has_content_type = true;
+
+				_response.head().headers.push_back(std::make_pair(header_name, header_value));
 			}
 
+			if (!has_content_type)
+				_response.head().headers.push_back(std::make_pair("Content-Type", "text/html"));
+
+			_response.head().status_code = status_code;
+			_response.set_body(new http::PlainBody(body));
+
 			return Result(net::PollTask::FINISHED);
+
 		}
 		else																							//comment: Si on a lu des données, on les ajoute à _output_buffer et on continue à attendre la prochaine fois que le pipe sera prêt à être lu
 		{
@@ -255,11 +322,24 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 	if (!location || location->cgis.empty())
 		return NULL;
 
+	std::string script_path = location->root + request.head.uri.path;
+
+	if (access(script_path.c_str(), F_OK) != 0)								//comment: Vérifie si le script existe, sinon retourne 404
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
+	else if (access(script_path.c_str(),R_OK) != 0)						//comment: Vérifie si le script est lisible, sinon retourne 403
+	{
+		response.head().status_code = 403;
+		return NULL;
+	}
+
 	std::map<std::string, std::string>::const_iterator it = location->cgis.find(request.get_extention());
 	if (it == location->cgis.end())
 		return NULL;
 
-	std::string script_path = location->root + request.head.uri.path;
+
 	std::string interpreter = it->second;
 
 	return CGIHandler::create(request, response, script_path, interpreter);
@@ -318,11 +398,25 @@ bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 			env_method_str 			+= "UNKNOWN";
 		
 
-		std::string env_query 		= "QUERY_STRING=" 		+ _request.head.uri.query;
-		std::string env_length 		= "CONTENT_LENGTH=" 	+ ft::to_string(_request.body.size()); 	//comment: pour POST
+		std::string env_query 		= "QUERY_STRING=" + _request.head.uri.query;
 		std::string env_gateway 	= "GATEWAY_INTERFACE=CGI/1.1";
-		std::string env_script 		= "SCRIPT_FILENAME=" 	+ script_path;
-		std::string env_redirect 	= "REDIRECT_STATUS=200"; 										//comment: pour PHP CGI
+		std::string env_script 		= "SCRIPT_FILENAME=" + script_path;
+		std::string env_redirect 	= "REDIRECT_STATUS=200"; 
+
+		std::string env_length 		= "CONTENT_LENGTH=";
+		if (_request.head.method == http::METHOD_POST)
+			env_length += ft::to_string(_request.body.size());
+
+		std::string env_type 		= "CONTENT_TYPE=";
+		for (http::Headers::const_iterator it = _request.head.headers.begin();
+			 it != _request.head.headers.end(); ++it)
+		{
+			if (ft::to_lower(it->first) == "content-type")
+			{
+				env_type += it->second;
+				break;
+			}
+		}
 
 		char *envp[] = 
 		{
@@ -330,6 +424,7 @@ bool CGIHandler::_execute_cgi(const std::string &script_path, const std::string 
 			const_cast<char*>(env_method_str.c_str()),
 			const_cast<char*>(env_query.c_str()),
 			const_cast<char*>(env_length.c_str()),
+			const_cast<char*>(env_type.c_str()),
 			const_cast<char*>(env_gateway.c_str()),
 			const_cast<char*>(env_script.c_str()),
 			const_cast<char*>(env_redirect.c_str()),
