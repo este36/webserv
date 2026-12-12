@@ -73,7 +73,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
 
-		if (parse_status != 0)
+		if (parse_status > 0)
 		{
 			_response.head().status_code = parse_status;
 			_state = PERFORM_WRITE_HEAD;
