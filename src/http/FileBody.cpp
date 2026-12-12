@@ -3,7 +3,7 @@
 namespace http
 {
 
-FileBody::FileBody(const std::string& path) : _file(path)
+FileBody::FileBody(const std::string& path) : _file(path.c_str())
 {
 	if (_file.is_open())
 	{
