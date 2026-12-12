@@ -34,10 +34,10 @@ const LocationConfig *_find_location( const ServerConfig &serverConfig, const st
 		const LocationConfig &current_loc = serverConfig.location[i];
 		const std::string &loc_path = current_loc.path;
 
-		if (loc_path.empty() || uri_path.empty()) //comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
+		if (loc_path.empty() || uri_path.empty()) 					//comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
 			continue;
 
-		if (uri_path.length() < loc_path.length()) //comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
+		if (uri_path.length() < loc_path.length()) 					//comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
 			continue;
 
 		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
