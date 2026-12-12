@@ -8,6 +8,7 @@ HttpConnexion::HttpConnexion(
 	_server_config(server_config),
 	_client(client),
 	_request_parser(server_config.client_max_body_size),
+	_should_close(false),
 	_state(PERFORM_READ)
 {}
 
