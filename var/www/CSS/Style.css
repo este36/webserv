@@ -1,0 +1,18 @@
+body 
+{
+    text-align: center;
+	color: white;
+	border-bottom-color: aqua;
+
+    font-family: Arial, sans-serif;
+	background-image: url("../images/Background.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+button
+{
+	color: black;
+	font-family: Arial, Helvetica, sans-serif;
+}
