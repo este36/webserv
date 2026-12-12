@@ -20,7 +20,11 @@ body
 button
 {
 	color: black;
+	text-align: center;
 	font-family: Arial, Helvetica, sans-serif;
+    font-size: 140%;
+    padding: 15px 20px;
+    cursor: pointer;
 }
 
 .container 
