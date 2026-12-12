@@ -90,9 +90,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 			RequestHandler handler = dispatch_request(request);
 
-			if (handler == NULL)
-				_response.head().status_code = 501;
-			else
+			if (handler)
 			{
 				net::PollTask *child = handler(_server_config, request, _response);
 
@@ -102,6 +100,7 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 					return net::PollTask::Result(net::PollTask::WAIT, child);
 				}
 			}
+
 			prepare_response();
 		}
 	}
