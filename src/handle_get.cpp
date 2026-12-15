@@ -135,7 +135,7 @@ net::PollTask	*handle_get(
 	const LocationConfig *location = find_location(server_config, request.head.uri.path);
 	if (location == NULL)
 	{
-		response.head().status_code = 404;
+		response.head().status_code = 405;
 		return NULL;
 	}
 
