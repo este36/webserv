@@ -24,13 +24,22 @@ RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
 	std::string Extention = request.get_extention();
 
 	if (Extention.empty())
-		return NULL;											//CHOSIR QUOI FAIRE (quand il n'existe pas d'extention)
+		return NULL;
 	
 	if (Extention == ".py" || Extention == ".php")
 			return handle_cgi;
 
-	
-	throw std::runtime_error("TODO");						//CHOISIR QUOI FAIRE !!
+
+//	throw std::runtime_error("TODO");
+
+/*
+	if (request.head.method == http::METHOD_GET)    return handle_get;
+	if (request.head.method == http::METHOD_POST)   return handle_upload;
+	if (request.head.method == http::METHOD_DELETE) return handle_delete;
+	return NULL;
+*/
+
+	return NULL; // patch pour éviter l'erreur de compilation, à remplacer par le code ci-dessus quand handle_cgi sera implémenté
 }
 
 
@@ -77,14 +86,22 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 			RequestHandler handler = dispatch_request(request);
 
-			net::PollTask *child = handler(_server_config, request, _response);
-
-			if (child != NULL)
+			if (handler == NULL)
 			{
-				_state = WAIT_FOR_CHILD_RESPONSE;
-				return net::PollTask::Result(net::PollTask::WAIT, child);
+				_response.head().status_code = 404;
+				prepare_response();
 			}
-			prepare_response();
+			else
+			{
+				net::PollTask *child = handler(_server_config, request, _response);
+
+				if (child != NULL)
+				{
+					_state = WAIT_FOR_CHILD_RESPONSE;
+					return net::PollTask::Result(net::PollTask::WAIT, child);
+				}
+				prepare_response();
+			}
 		}
 	}
 	else if (_state == PERFORM_WRITE_HEAD && revents & POLLOUT)

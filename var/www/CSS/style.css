@@ -1,0 +1,37 @@
+body 
+{
+	margin: 0;
+	min-height: 100vh;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+
+    text-align: center;
+	color: white;
+	border-bottom-color: aqua;
+
+    font-family: Arial, sans-serif;
+	background-image: url("../images/Background.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+button
+{
+	color: black;
+	text-align: center;
+	font-family: Arial, Helvetica, sans-serif;
+    font-size: 140%;
+    padding: 15px 20px;
+    cursor: pointer;
+}
+
+.container 
+{
+    width: 40%;
+    margin: 80px auto;
+    padding: 30px;
+    background-color: rgba(0, 0, 0, 0.65);
+    border-radius: 25px;
+}
