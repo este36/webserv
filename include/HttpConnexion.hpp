@@ -20,6 +20,7 @@ class HttpConnexion : public net::PollTask
 	http::Response		_response;
 	std::string			_head_buffer;
 	std::string			_body_buffer;
+	bool				_should_close;
 
 	enum State
 	{
@@ -30,11 +31,12 @@ class HttpConnexion : public net::PollTask
 	};
 
 	State				_state;
-  bool        _close_after_response;
 	// `dispatch_request` act as the router of the server.
 	// It takes a complete request, check it with the config, and returns the corresponding handler
 	RequestHandler	dispatch_request(const http::Request& request);
 
+	bool should_close();
+	void reset();
 	void prepare_response();
 
 public:
