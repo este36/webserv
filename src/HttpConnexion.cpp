@@ -2,6 +2,17 @@
 #include "ft/utils.hpp"
 #include <cerrno>
 
+static std::string allowed_methods(const LocationConfig& location)
+{
+	std::string result;
+	for (std::vector<std::string>::const_iterator it = location.accepts_methods.begin(); it != location.accepts_methods.end(); ++it)
+	{
+		if (!result.empty()) result += ", ";
+		result += *it;
+	}
+	return result;
+}
+
 HttpConnexion::HttpConnexion(
 			net::TCPClient *client, 
 			const ServerConfig& server_config) :
@@ -19,17 +30,34 @@ HttpConnexion::~HttpConnexion()
 }
 
 
-RequestHandler	HttpConnexion::dispatch_request(const http::Request &request)
-{	
-	std::string Extention = request.get_extention();
-	
-	if (Extention == ".py" || Extention == ".php")
-			return handle_cgi;
+net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, http::Response& response)
+{
+	const std::string extension = request.get_extention();
+	if (extension == ".py" || extension == ".php")
+		return handle_cgi(_server_config, request, response);
+	if (request.head.method != http::METHOD_GET && request.head.method != http::METHOD_POST)
+	{
+		response.head().status_code = 501;
+		return NULL;
+	}
+
+	const LocationConfig *location = _server_config.find_location(request.head.uri.path);
+	if (location == NULL) { response.head().status_code = 404; return NULL; }
+
+	const std::string method = ft::to_string(request.head.method);
+	bool is_allowed = false;
+	for (std::vector<std::string>::const_iterator it = location->accepts_methods.begin(); it != location->accepts_methods.end(); ++it)
+	if (*it == method)
+		is_allowed = true;
+	if (!is_allowed) {
+		response.head().status_code = 405;
+		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*location)));
+		return NULL;
+	}
 
 	if (request.head.method == http::METHOD_GET)
-		return handle_get;
-
-	return NULL;
+		return handle_get(*location, request, response);
+	return handle_upload(*location, request, response);
 }
 
 
@@ -88,17 +116,11 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 			if (http::check_header(request.head, "Connection", "close"))
 				_should_close = true;
 
-			RequestHandler handler = dispatch_request(request);
-
-			if (handler)
+			net::PollTask *child = dispatch_request(request, _response);
+			if (child != NULL)
 			{
-				net::PollTask *child = handler(_server_config, request, _response);
-
-				if (child != NULL)
-				{
-					_state = WAIT_FOR_CHILD_RESPONSE;
-					return net::PollTask::Result(net::PollTask::WAIT, child);
-				}
+				_state = WAIT_FOR_CHILD_RESPONSE;
+				return net::PollTask::Result(net::PollTask::WAIT, child);
 			}
 
 			prepare_response();

@@ -43,7 +43,7 @@ bool check_header(const MessageHead& head, std::string key, std::string value)
 	for (Headers::const_iterator it = head.headers.begin(); it != head.headers.end(); ++it)
 	{
 		if (key == ft::to_lower(it->first)
-			&& value == ft::to_lower(it->first))
+			&& value == ft::to_lower(it->second))
 			return true;
 	}
 	return false;
