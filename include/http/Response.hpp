@@ -32,7 +32,6 @@ public:
 
 	// non-explicit which means `Response resp = 200;` is ok.
 	Response(int status_code = 200);
-	void reset(int status_code = 200);
 	~Response();
 
 	const ResponseHead& head() const;
@@ -42,6 +41,7 @@ public:
 	void set_body(AStreamableBody *sb);
 
 	bool is_error() const;
+ 	void reset();
 
 	AStreamableBody *body();
 	const AStreamableBody *body() const;

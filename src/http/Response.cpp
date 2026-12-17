@@ -21,17 +21,6 @@ Response::~Response()
 		delete _body;
 }
 
-void Response::reset(int status_code)
-{
-	if (_body != NULL)
-	{
-		delete _body;
-		_body = NULL;
-	}
-	_head = ResponseHead();
-	_head.status_code = status_code;
-}
-
 const ResponseHead& Response::head() const { return _head; }
 ResponseHead& Response::head() { return _head; }
 
@@ -40,6 +29,14 @@ void Response::set_body(AStreamableBody *sb)
 	if (_body != NULL && sb != _body)
 		throw std::runtime_error("body already set");
 	_body = sb;
+}
+
+void Response::reset()
+{
+	delete _body;
+	_body = NULL;
+	_head.headers.clear();
+	_head.status_code = 0;
 }
 
 AStreamableBody *Response::body() { return _body; }

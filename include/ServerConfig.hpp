@@ -11,8 +11,6 @@ struct ServerConfig
 	ServerConfig	();
 	~ServerConfig	();
 
-	const LocationConfig *find_location(const std::string& uri_path) const;
-
 	int 							port;
 	size_t							client_max_body_size;
 	std::string 					server_name;

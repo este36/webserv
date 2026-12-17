@@ -88,7 +88,7 @@ static int validate_upload_request(const LocationConfig& location, const http::R
 	return 0;
 }
 
-net::PollTask *handle_upload(const LocationConfig& location, const http::Request& request, http::Response& response)
+net::PollTask *handle_upload(const ServerConfig&, const LocationConfig& location, const http::Request& request, http::Response& response)
 {
 	const int status = validate_upload_request(location, request);
 	if (status != 0)
