@@ -50,7 +50,7 @@ TESTS_SRCS =\
 	tests/test_url.cpp\
 	tests/test_request_parser.cpp \
 	tests/test_request_parser_auto.cpp \
-	tests/tests_post_auto.cpp
+	tests/test_post_auto.cpp
 
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\

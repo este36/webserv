@@ -2,14 +2,6 @@
 #include "ft/utils.hpp"
 #include <cerrno>
 
-static bool route_matches(const std::string& path, const std::string& route)
-{
-	if (route.empty()) return false;
-	if (route == "/") return !path.empty() && path[0] == '/';
-	if (path.compare(0, route.length(), route) != 0) return false;
-	return path.length() == route.length() || route[route.length() - 1] == '/' || path[route.length()] == '/';
-}
-
 static std::string allowed_methods(const LocationConfig& location)
 {
 	std::string result;
@@ -43,30 +35,29 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 	const std::string extension = request.get_extention();
 	if (extension == ".py" || extension == ".php")
 		return handle_cgi(_server_config, request, response);
-	if (request.head.method == http::METHOD_GET)
-		return handle_get(_server_config, request, response);
-	if (request.head.method != http::METHOD_POST)
+	if (request.head.method != http::METHOD_GET && request.head.method != http::METHOD_POST)
 	{
 		response.head().status_code = 501;
 		return NULL;
 	}
 
-	const LocationConfig *location = NULL;
-	for (std::vector<LocationConfig>::const_iterator it = _server_config.location.begin(); it != _server_config.location.end(); ++it)
-		if (route_matches(request.head.uri.path, it->path) && (location == NULL || it->path.length() > location->path.length()))
-			location = &*it;
+	const LocationConfig *location = _server_config.find_location(request.head.uri.path);
 	if (location == NULL) { response.head().status_code = 404; return NULL; }
 
+	const std::string method = ft::to_string(request.head.method);
 	bool is_allowed = false;
 	for (std::vector<std::string>::const_iterator it = location->accepts_methods.begin(); it != location->accepts_methods.end(); ++it)
-		if (*it == "POST") is_allowed = true;
+	if (*it == method)
+		is_allowed = true;
 	if (!is_allowed) {
 		response.head().status_code = 405;
 		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*location)));
 		return NULL;
 	}
 
-	return handle_upload(_server_config, *location, request, response);
+	if (request.head.method == http::METHOD_GET)
+		return handle_get(*location, request, response);
+	return handle_upload(*location, request, response);
 }
 
 

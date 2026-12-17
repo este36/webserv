@@ -18,17 +18,16 @@ static bool extract_upload_filename(const std::string& uri_path, std::string& fi
 	return true;
 }
 
-static int upload_store_access_error(const std::string& upload_store) // Permissions
+static int validate_upload_store(const std::string& upload_store)
 {
 	struct stat info;
 
 	if (stat(upload_store.c_str(), &info) < 0 || !S_ISDIR(info.st_mode))
-		return 404; //Dossier inaccessible
-	if (access(upload_store.c_str(), X_OK) < 0)
-		return 404;
-	if (access(upload_store.c_str(), W_OK) < 0)
-		return 403; //Manque droit d'écriture
-	return 403;
+		return 500;
+	if (access(upload_store.c_str(), X_OK) < 0
+		|| access(upload_store.c_str(), W_OK) < 0)
+		return 403;
+	return 0;
 }
 
 static int save_upload_file(const std::string& upload_store, const std::string& filename, const std::string& body)
@@ -49,9 +48,12 @@ static int save_upload_file(const std::string& upload_store, const std::string& 
 		if (open_error == EEXIST)
 			return 409;
 		if (open_error == ENOENT || open_error == ENOTDIR)
-			return 404;
+			return 500;
 		if (open_error == EACCES)
-			return upload_store_access_error(upload_store);
+		{
+			const int access_status = validate_upload_store(upload_store);
+			return access_status == 0 ? 403 : access_status;
+		}
 		if (open_error == EROFS)
 			return 403;
 		return 500; // Erreur non classée
@@ -88,7 +90,7 @@ static int validate_upload_request(const LocationConfig& location, const http::R
 	return 0;
 }
 
-net::PollTask *handle_upload(const ServerConfig&, const LocationConfig& location, const http::Request& request, http::Response& response)
+net::PollTask *handle_upload(const LocationConfig& location, const http::Request& request, http::Response& response)
 {
 	const int status = validate_upload_request(location, request);
 	if (status != 0)
@@ -100,6 +102,12 @@ net::PollTask *handle_upload(const ServerConfig&, const LocationConfig& location
 	if (!extract_upload_filename(request.head.uri.path, filename))
 	{
 		response.head().status_code = 400;
+		return NULL;
+	}
+	const int store_status = validate_upload_store(location.upload_store);
+	if (store_status != 0)
+	{
+		response.head().status_code = store_status;
 		return NULL;
 	}
 	const int save_status = save_upload_file(location.upload_store, filename, request.body);

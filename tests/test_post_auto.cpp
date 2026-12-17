@@ -85,8 +85,7 @@ namespace
 		LocationConfig location;
 		location.upload_store = upload_store;
 		http::Response response;
-		net::PollTask *child =
-			handle_upload(server, location, request, response);
+		net::PollTask *child = handle_upload(location, request, response);
 		status = response.head().status_code;
 		if (headers != NULL)
 			*headers = response.head().headers;
@@ -146,13 +145,9 @@ namespace
 
 		const bool not_directory_call = invoke_upload(
 			"/uploads/inside", "x", true, file_path, status);
-		report(not_directory_call && status == 404,
-			"404 : upload_store existe mais désigne un fichier, pas un dossier",
-			404, status);
-
-		const bool removed = std::remove(file_path.c_str()) == 0;
-		report(removed, "Nettoyage du fichier temporaire créé par le test",
-			0, removed ? 0 : -1);
+		report(not_directory_call && status == 500,
+			"500 : upload_store existe mais désigne un fichier, pas un dossier",
+			500, status);
 
 		const bool empty_store_call = invoke_upload(
 			"/uploads/file", "x", true, "", status);
@@ -176,8 +171,8 @@ namespace
 
 		const bool missing_store_call = invoke_upload(
 			"/uploads/file", "x", true, unique_tmp_path(), status);
-		report(missing_store_call && status == 404,
-			"404 : upload_store inexistant", 404, status);
+		report(missing_store_call && status == 500,
+			"500 : upload_store inexistant", 500, status);
 
 		const std::string impossible_store = "/" + std::string(100000, 'x');
 		const bool filesystem_error_call = invoke_upload(
@@ -317,8 +312,6 @@ namespace
 			report(created,
 				"Parcours complet : requête chunked → parseur → dispatch → POST → 201",
 				201, response_status(response));
-			if (saved)
-				std::remove(file_path.c_str());
 		}
 
 		{
