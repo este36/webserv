@@ -35,3 +35,9 @@ button
     background-color: rgba(0, 0, 0, 0.65);
     border-radius: 25px;
 }
+
+.back-home
+{
+    display: block;
+    margin-top: 30px;
+}
