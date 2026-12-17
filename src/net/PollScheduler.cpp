@@ -90,13 +90,15 @@ void PollScheduler::delete_entry(TaskEntry *entry)
 		}
 	}
 	_tasks_by_fd.erase(entry->task->fd());
+	// save task pointer to delete it later
+	net::PollTask *task = entry->task;
 	// find and delete _tasks entry
 	{
 		std::list<TaskEntry>::iterator element = std::find(_tasks.begin(), _tasks.end(), *entry);
 		_tasks.erase(element);
 	}
 	// delete the last reference to the task
-	delete entry->task;
+	delete task;
 }
 
 void PollScheduler::add(PollTask *task)

@@ -2,9 +2,13 @@
 #include <exception>
 #include <signal.h>
 #include "ConfigParser.hpp"
+#include <exception>
+#include <signal.h>
+#include "ConfigParser.hpp"
 #include "net/TCPListener.hpp"
 #include "net/PollScheduler.hpp"
 #include "HttpConnexionFactory.hpp"
+
 
 int main(int argc, char **argv)
 {
@@ -32,7 +36,7 @@ int main(int argc, char **argv)
 		typedef std::vector<ServerConfig> ServerConfigs;
 		const ServerConfigs& server_configs = config.servers;
 
-		for (ServerConfigs::const_iterator it = server_configs.begin(); it != server_configs.end(); ++it)
+		for (ServerConfigs::const_reverse_iterator it = server_configs.rbegin(); it != server_configs.rend(); ++it)
 		{
 			scheduler.add(
 				new net::TCPListener(

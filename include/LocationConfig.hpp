@@ -10,8 +10,8 @@ struct LocationConfig
 	LocationConfig	();
 	~LocationConfig	();
 
-	std::string							path;
-	std::string							root;
+	std::string							path; 					// comment: Le chemin de la location (ex: /cgi-bin/)
+	std::string							root;					// comment: Le répertoire racine pour cette location (ex: /var/www/html)
 	std::string							index;
 	std::string							upload_store;
 	std::string							redirect_url;

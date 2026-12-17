@@ -7,19 +7,16 @@
 #include "RequestHandler.hpp"
 #include "ServerConfig.hpp"
 #include "RequestParser.hpp"
-#include "ft/string_view.hpp"
-
 
 class HttpConnexion : public net::PollTask
 {
-	const ServerConfig&	_server_config;
+	const ServerConfig& _server_config;
+	net::TCPClient *_client;
 
-	net::TCPClient 		*_client;
-
-	RequestParser		_request_parser;
-	http::Response		_response;
-	std::string			_head_buffer;
-	std::string			_body_buffer;
+	RequestParser _request_parser;
+	http::Response _response;
+	std::string _head_buffer;
+	std::string _body_buffer;
 
 	enum State
 	{
@@ -29,28 +26,31 @@ class HttpConnexion : public net::PollTask
 		WAIT_FOR_CHILD_RESPONSE,
 	};
 
-	State				_state;
-  bool        _close_after_response;
-	// Routes a complete request; NULL means the response was set directly.
-	RequestHandler	dispatch_request(
-				const http::Request& request,
-				const LocationConfig *&location,
-				http::Response& response);
+	State _state;
+	bool _should_close;
+
+	RequestHandler dispatch_request(
+		const http::Request& request,
+		const LocationConfig *&location,
+		bool& is_cgi,
+		http::Response& response);
 
 	void prepare_response();
+	bool should_close() const;
+	void reset();
 
 public:
 	explicit HttpConnexion(
-				net::TCPClient *client,
-				const ServerConfig& server_config);
+		net::TCPClient *client,
+		const ServerConfig& server_config);
 
 	~HttpConnexion();
 
-	net::PollTask::Result	resume(short revents);
+	net::PollTask::Result resume(short revents);
 	int fd() const;
 	short events() const;
 
-	void 					on_child_finished(net::PollTask*);
+	void on_child_finished(net::PollTask*);
 };
 
 #endif // HTTP_CONNEXION_HPP

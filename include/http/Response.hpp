@@ -3,6 +3,7 @@
 
 #include "http/MessageHead.hpp"
 #include "http/AStreamableBody.hpp"
+#include "ft/string_view.hpp"
 
 namespace http
 {
@@ -39,6 +40,8 @@ public:
 
 	// takes ownership of the new body
 	void set_body(AStreamableBody *sb);
+
+	bool is_error() const;
 
 	AStreamableBody *body();
 	const AStreamableBody *body() const;

@@ -16,6 +16,7 @@ LIB_HTTP_SRCS =\
 	src/http/Request.cpp \
 	src/http/Response.cpp \
 	src/http/URL.cpp \
+	src/http/FileBody.cpp \
 	src/http/PlainBody.cpp \
 	src/http/AStreamableBody.cpp \
 
@@ -41,6 +42,7 @@ SRCS =\
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 	src/CGI/CGIHandler.cpp \
+	src/handle_get.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
@@ -89,6 +91,11 @@ obj/%.o: src/%.cpp
 
 run_tests: $(TESTS_OBJS) $(TESTS)
 	@TESTS_BINARIES="$(TESTS)" ./tests/run_all_tests.sh
+
+test_cgi: $(TESTS_OBJS)
+	@mkdir -p tests/bin
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(TESTS_OBJS) tests/test_cgi.cpp -o tests/bin/test_cgi.out
+	./tests/bin/test_cgi.out
 
 tests/bin/%.out: tests/%.cpp
 	@mkdir -p $(dir $@)
