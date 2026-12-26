@@ -10,44 +10,6 @@
 #include <iostream>
 #include "LocationConfig.hpp"
 
-//TODO: TEMPORARY: WE NEED a ServerConfig::find_location instead
-static const LocationConfig *find_location(const ServerConfig &serverConfig, const std::string &uri_path)
-{
-	const LocationConfig *match = NULL;
-	size_t longest_match = 0;
-
-	for (size_t i = 0; i < serverConfig.location.size(); ++i)
-	{
-		const LocationConfig &current_loc = serverConfig.location[i];
-		const std::string &loc_path = current_loc.path;
-
- 		//comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
-		if (loc_path.empty() || uri_path.empty())
-			continue;
- 		//comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
-		if (uri_path.length() < loc_path.length())
-			continue;
-
-		//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
-		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)
-			continue;
-
-		const bool path_boundary =						//comment: Vérifie si la correspondance est sur une frontière de chemin (ex: /cgi-bin/ vs /cgi-bin/script.py)
-			uri_path.length() == loc_path.length()
-			|| loc_path[loc_path.length() - 1] == '/'
-			|| uri_path[loc_path.length()] == '/';
-
-		if (path_boundary && loc_path.length() > longest_match)
-		{
-			match = &current_loc;
-			longest_match = loc_path.length();
-		}
-	}
-
-	return match;
-}
-
-
 static bool create_directory_structure(std::ostringstream& body, const std::string& full_path, const std::string& target)
 {
 	body <<
@@ -128,21 +90,14 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 }
 
 net::PollTask	*handle_get(
-					const ServerConfig& server_config,
+					const LocationConfig& location,
 					const http::Request& request,
 					http::Response& response)
 {
-	const LocationConfig *location = find_location(server_config, request.head.uri.path);
-	if (location == NULL)
-	{
-		response.head().status_code = 405;
-		return NULL;
-	}
+	std::string full_path = location.root + request.head.uri.path;
 
-	std::string full_path = location->root + request.head.uri.path;
-
-	if (request.head.uri.path == "/" && !location->index.empty())
-		full_path += location->index;
+	if (request.head.uri.path == "/" && !location.index.empty())
+		full_path += location.index;
 
 	// check if the target exists
 	if (access(full_path.c_str(), F_OK) == -1)
@@ -174,7 +129,7 @@ net::PollTask	*handle_get(
 		return NULL;
 	}
 
-	if (statbuf.st_mode & S_IFDIR && location->auto_index)
+	if (statbuf.st_mode & S_IFDIR && location.auto_index)
 	{
 		std::ostringstream body;
 

@@ -33,7 +33,7 @@ class HttpConnexion : public net::PollTask
 	State				_state;
 	// `dispatch_request` act as the router of the server.
 	// It takes a complete request, check it with the config, and returns the corresponding handler
-	RequestHandler	dispatch_request(const http::Request& request);
+	net::PollTask *dispatch_request(const http::Request& request, http::Response& response);
 
 	bool should_close();
 	void reset();
