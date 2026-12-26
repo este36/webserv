@@ -14,7 +14,8 @@
 
 using namespace net;
 
-TCPListener::~TCPListener() {}
+TCPListener::~TCPListener() 
+{delete _factory;}
 
 TCPClient	*TCPListener::try_accept_client()
 {
@@ -29,7 +30,7 @@ TCPClient	*TCPListener::try_accept_client()
 TCPListener::TCPListener(
     const std::string host,
     const int port,
-    const ClientFactory& factory
+    ClientFactory *factory
 ) : _factory(factory)
 {
 	struct addrinfo hints;
@@ -79,7 +80,7 @@ PollTask::Result TCPListener::resume(short)
 	// basically, the task will never finish and always return WAIT
     if (client == NULL)
         return PollTask::Result(WAIT, NULL);
-    return PollTask::Result(WAIT, _factory.create(client));
+    return PollTask::Result(WAIT, _factory->create(client));
 }
 
 int    TCPListener::fd() const { return _fd.get(); }

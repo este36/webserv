@@ -10,7 +10,7 @@ namespace net
 class ClientFactory
 {
 public:
-
+	virtual ~ClientFactory() {}
 	// the returned task should own the client
 	virtual PollTask *create(TCPClient *client) const = 0;
 };

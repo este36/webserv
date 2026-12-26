@@ -13,7 +13,9 @@ namespace net
 class TCPListener : public PollTask
 {
 	Fd						_fd;
-	const ClientFactory&	_factory;
+	//const ClientFactory&	_factory; control d'erreur 
+	ClientFactory	*_factory;
+
 
 	// immutable
 	TCPListener(const TCPListener&);
@@ -22,7 +24,7 @@ class TCPListener : public PollTask
 	TCPClient	*try_accept_client();
 
 public:
-	TCPListener(const std::string host, const int port, const ClientFactory& factory);
+	TCPListener(const std::string host, const int port, ClientFactory *factory); //control d'errur, changement de &factory à *factory
 	virtual ~TCPListener();
 
 	Result resume(short revents);
