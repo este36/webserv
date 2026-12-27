@@ -42,6 +42,8 @@ void Response::reset()
 AStreamableBody *Response::body() { return _body; }
 const AStreamableBody *Response::body() const { return _body; }
 
+int	status_code_class(int status_code) { return status_code / 100; }
+
 bool Response::is_error() const
 {
 	int class_code = _head.status_code / 100;

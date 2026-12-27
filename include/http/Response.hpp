@@ -48,6 +48,7 @@ public:
 };
 
 std::string reason_phrase(int status_code);
+int			status_code_class(int status_code);
 
 }
 
