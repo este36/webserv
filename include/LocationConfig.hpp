@@ -16,9 +16,10 @@ struct LocationConfig
 	std::string							upload_store;
 	std::string							redirect_url;
 	int									redirect_code;
+	bool								is_redirect; // si la location possède un 'return'
 	bool								auto_index;
 	
-	std::map<int, std::string> 			error_pages;
+	std::map<int, std::string>			error_pages;
 	std::vector<std::string> 			accepts_methods;
 	std::map<std::string, std::string>	cgis;
 };

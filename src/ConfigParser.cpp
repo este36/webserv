@@ -498,6 +498,7 @@ void ConfigParser::_parseLocation(size_t &i, std::vector<std::string> &token, Se
 				throw std::runtime_error("Only one return directive is accepted");
 
 			control_return(token, i, location);
+			location.is_redirect = true;
 		}
 		else if (token[i] == "upload_store")
 		{
