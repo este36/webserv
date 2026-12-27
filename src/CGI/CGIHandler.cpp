@@ -144,7 +144,7 @@ net::PollTask::Result CGIHandler::resume(short revents)
 
 		if (bytes_read < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK ERROR: TypeError: NetworkError when attempting to fetch resource.|| errno == EINTR)								//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)								//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
 				return Result(net::PollTask::WAIT);
 
 			_response.head().status_code 	= 500;
