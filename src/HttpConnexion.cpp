@@ -1,6 +1,7 @@
 #include "HttpConnexion.hpp"
+#include "http/PlainBody.hpp"
+#include "http/FileBody.hpp"
 #include "ft/utils.hpp"
-#include <cerrno>
 
 static std::string allowed_methods(const LocationConfig& location)
 {
@@ -14,11 +15,13 @@ static std::string allowed_methods(const LocationConfig& location)
 }
 
 HttpConnexion::HttpConnexion(
-			net::TCPClient *client, 
+			net::TCPClient *client,
 			const ServerConfig& server_config) :
 	_server_config(server_config),
 	_client(client),
 	_request_parser(server_config.client_max_body_size),
+	_response(),
+	_location(NULL),
 	_should_close(false),
 	_state(PERFORM_READ)
 {}
@@ -32,32 +35,48 @@ HttpConnexion::~HttpConnexion()
 
 net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, http::Response& response)
 {
+
+	_location = _server_config.find_location(request.head.uri.path);
+	if (_location == NULL)
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
+
+	// check if the method is not allowed
+	if (std::find(
+			_location->accepts_methods.begin(),
+			_location->accepts_methods.end(),
+			ft::to_string(request.head.method)) == _location->accepts_methods.end())
+	{
+		response.head().status_code = 405;
+		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*_location)));
+		return NULL;
+	}
+
+	if (_location->is_redirect)
+	{
+		response.head().status_code = _location->redirect_code;
+
+		if (http::status_code_class(_location->redirect_code) == 3)
+		{
+			response.head().headers.push_back(
+				std::make_pair("Location", _location->redirect_url)
+			);
+			return NULL;
+		}
+
+		response.set_body(new http::PlainBody(_location->redirect_url));
+		return NULL;
+	}
+
 	const std::string extension = request.get_extention();
 	if (extension == ".py" || extension == ".php")
 		return handle_cgi(_server_config, request, response);
-	if (request.head.method != http::METHOD_GET && request.head.method != http::METHOD_POST)
-	{
-		response.head().status_code = 501;
-		return NULL;
-	}
-
-	const LocationConfig *location = _server_config.find_location(request.head.uri.path);
-	if (location == NULL) { response.head().status_code = 404; return NULL; }
-
-	const std::string method = ft::to_string(request.head.method);
-	bool is_allowed = false;
-	for (std::vector<std::string>::const_iterator it = location->accepts_methods.begin(); it != location->accepts_methods.end(); ++it)
-	if (*it == method)
-		is_allowed = true;
-	if (!is_allowed) {
-		response.head().status_code = 405;
-		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*location)));
-		return NULL;
-	}
 
 	if (request.head.method == http::METHOD_GET)
-		return handle_get(*location, request, response);
-	return handle_upload(*location, request, response);
+		return handle_get(*_location, request, response);
+	return handle_upload(*_location, request, response);
 }
 
 
@@ -65,15 +84,33 @@ void HttpConnexion::prepare_response()
 {
 	_head_buffer.clear();
 
+	if (_response.is_error())
+	{
+		_response.head().headers.push_back(std::make_pair("Connection", "close"));
+		if (_location != NULL && _response.body() == NULL)
+		{
+			std::map<int, std::string>::const_iterator page = _location->error_pages.find(_response.head().status_code);
+			try {
+				if (page != _location->error_pages.end())
+					_response.set_body(new http::FileBody(page->second));
+			} catch (const std::exception&) {
+				_response.head().status_code = 500;
+			}
+		}
+
+		// check again if the body is null, then provide default body
+		if (_response.body() == NULL)
+		{
+			_response.set_body( new http::PlainBody(http::reason_phrase(_response.head().status_code)));
+		}
+	}
+
 	if (_response.body() != NULL)
 	{
 		_response.head().headers.push_back(
 			std::make_pair("Content-Length", ft::to_string(_response.body()->size()))
 		);
 	}
-
-	if (_response.is_error())
-		_response.head().headers.push_back(std::make_pair("Connection", "close"));
 
 	_head_buffer += ft::to_string(_response.head());
 }
@@ -88,6 +125,7 @@ void HttpConnexion::reset()
 	_state = PERFORM_READ;
 	_request_parser.reset();
 	_response.reset();
+	_location = NULL;
 }
 
 net::PollTask::Result	HttpConnexion::resume(short revents)

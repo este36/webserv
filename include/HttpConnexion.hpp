@@ -18,6 +18,7 @@ class HttpConnexion : public net::PollTask
 
 	RequestParser		_request_parser;
 	http::Response		_response;
+	const LocationConfig	*_location;
 	std::string			_head_buffer;
 	std::string			_body_buffer;
 	bool				_should_close;
