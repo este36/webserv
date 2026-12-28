@@ -42,7 +42,7 @@ int main(int argc, char **argv)
 				new net::TCPListener(
 					it->server_name,
 					it->port,
-					HttpConnexionFactory(*it)
+					new HttpConnexionFactory(*it)
 				)
 			);
 		}
