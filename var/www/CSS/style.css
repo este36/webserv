@@ -57,3 +57,32 @@ input
     white-space: pre-wrap;
     margin-top: 20px;
 }
+
+.extra-grid
+{
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.extra-card
+{
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 15px;
+    min-width: 130px;
+}
+
+.extra-card h3
+{
+    margin: 0 0 10px 0;
+    font-size: 100%;
+}
+
+#result
+{
+    white-space: pre-wrap;
+    margin-top: 20px;
+}
