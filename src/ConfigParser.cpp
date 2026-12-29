@@ -590,3 +590,16 @@ Config ConfigParser::parse(const std::string &file_name)
 
 	return config;
 }
+
+std::ostream& operator<<(std::ostream& out, const Config& config)
+{
+	out << "[";
+	for (std::vector<ServerConfig>::const_iterator it = config.servers.begin(); it != config.servers.end(); ++it)
+	{
+		out << *it;
+		if (it + 1 != config.servers.end())
+			out << ",";
+	}
+	out << "]";
+	return out;
+}

@@ -1,9 +1,10 @@
 #ifndef LOCATIONCONFIG_HPP
 #define LOCATIONCONFIG_HPP
 
-#include <string>
 #include <vector>
+#include <string>
 #include <map>
+#include <ostream>
 
 struct LocationConfig
 {
@@ -23,6 +24,9 @@ struct LocationConfig
 	std::vector<std::string> 			accepts_methods;
 	std::map<std::string, std::string>	cgis;
 };
+
+// json representation for debug purposes
+std::ostream& operator<<(std::ostream& out, const LocationConfig& location_config);
 
 
 #endif //LOCATIONCONFIG_HPP

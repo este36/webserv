@@ -4,6 +4,7 @@
 #include "LocationConfig.hpp"
 #include <string>
 #include <vector>
+#include <ostream>
 #include <map>
 
 struct ServerConfig
@@ -19,5 +20,8 @@ struct ServerConfig
 	std::vector<LocationConfig>		location;
 	std::map<int, std::string>		error_pages;			//comment: "error pages" contemplé pour tout le serveur
 };
+
+// json representation for debug purposes
+std::ostream& operator<<(std::ostream& out, const ServerConfig& server_config);
 
 #endif //SERVERCONFIG_HPP
