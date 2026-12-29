@@ -61,7 +61,7 @@ bool do_test(TestData data, TestType test_type)
 		case TEST_DECODE_OK:
 		{
 			std::pair<std::string, bool> decode_res = URL::decode(data.input);
-			if (decode_res.second == false)
+			if (!decode_res.second)
 			{
 				std::cout << std::endl << "Error!" << std::endl << std::endl
 					<< "decode test failed on valid input: " << data << std::endl;
@@ -72,7 +72,7 @@ bool do_test(TestData data, TestType test_type)
 		case TEST_DECODE_ERR:
 		{
 			std::pair<std::string, bool> decode_res = URL::decode(data.input);
-			if (decode_res.second == true)
+			if (decode_res.second)
 			{
 				std::cout << std::endl << "Error!" << std::endl << std::endl
 					<< "decode should have failed on: " << data.input << std::endl;
@@ -83,7 +83,7 @@ bool do_test(TestData data, TestType test_type)
 		case TEST_NORMALIZE_OK:
 		{
 			std::pair<std::string, bool> normalize_res = URL::normalize(data.input);
-			if (normalize_res.second == false)
+			if (!normalize_res.second)
 			{
 				std::cout << std::endl << "Error!" << std::endl << std::endl
 					<< "normalize test failed on valid input: " << data << std::endl;
@@ -94,7 +94,7 @@ bool do_test(TestData data, TestType test_type)
 		case TEST_NORMALIZE_ERR:
 		{
 			std::pair<std::string, bool> normalize_res = URL::normalize(data.input);
-			if (normalize_res.second == true)
+			if (normalize_res.second)
 			{
 				std::cout << std::endl << "Error!" << std::endl << std::endl
 					<< "normalize should fail on out-of-scope '..': "
@@ -117,9 +117,9 @@ bool do_test(TestData data, TestType test_type)
 
 bool do_create_test(CreateTestData data)
 {
-	std::pair<URL, bool> create_res = URL::create_from_raw_target(data.input);
+	std::pair<URL, http::URL::ParsingResult> create_res = URL::create_from_raw_target(data.input);
 
-	if (create_res.second != data.expect_ok)
+	if ((create_res.second == http::URL::OK) != data.expect_ok)
 	{
 		std::cout << std::endl << "Error!" << std::endl << std::endl
 			<< "create_from_request_target should have "
@@ -127,7 +127,7 @@ bool do_create_test(CreateTestData data)
 			<< data.input << std::endl;
 		return false;
 	}
-	if (create_res.second == false)
+	if (create_res.second != http::URL::OK)
 		return true;
 
 	URL url = create_res.first;

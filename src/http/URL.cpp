@@ -50,7 +50,7 @@ std::pair<URL, URL::ParsingResult> URL::create_from_raw_target(const std::string
 		url.host = s.substr(it - start, auth_end - it).str();
 		path_start = auth_end;
 		if (s.end() == auth_end)
-			return std::make_pair(url, URL::BAD_SYNTAX);
+			return std::make_pair(url, URL::OK);
 	}
 	else if (s.empty() || s[0] != '/')
 		return std::make_pair(url, URL::BAD_SYNTAX);
