@@ -17,7 +17,7 @@ static bool is_valid_url_byte(unsigned char c)
 	return c >= 0x20 && c <= 0x7E;
 }
 
-std::pair<URL, bool> URL::create_from_raw_target(const std::string& src)
+std::pair<URL, URL::ParsingResult> URL::create_from_raw_target(const std::string& src)
 {
 	URL url;
 
@@ -25,7 +25,7 @@ std::pair<URL, bool> URL::create_from_raw_target(const std::string& src)
 	ft::string_view s(src);
 
 	if (s.find('#') != ft::string_view::npos)
-		return std::make_pair(url, false);
+		return std::make_pair(url, URL::BAD_SYNTAX);
 
 	ft::string_view::const_iterator start = s.begin();
 	ft::string_view::const_iterator path_start = start;
@@ -37,11 +37,11 @@ std::pair<URL, bool> URL::create_from_raw_target(const std::string& src)
 		if (it != s.end() && *it == 's')
 			++it;
 		if (s.end() - it < 3 || s.substr(it - start, 3) != "://")
-			return std::make_pair(url, false);
+			return std::make_pair(url, URL::BAD_SYNTAX);
 		it += 3;
 
 		if (!std::isalnum(*it))
-			return std::make_pair(url, false);
+			return std::make_pair(url, URL::BAD_SYNTAX);
 
 		ft::string_view::const_iterator auth_end = std::find(it, s.end(), '/');
 		if (auth_end == s.end())
@@ -50,10 +50,10 @@ std::pair<URL, bool> URL::create_from_raw_target(const std::string& src)
 		url.host = s.substr(it - start, auth_end - it).str();
 		path_start = auth_end;
 		if (s.end() == auth_end)
-			return std::make_pair(url, true);
+			return std::make_pair(url, URL::BAD_SYNTAX);
 	}
 	else if (s.empty() || s[0] != '/')
-		return std::make_pair(url, false);
+		return std::make_pair(url, URL::BAD_SYNTAX);
 
 	ft::string_view::const_iterator path_end = std::find(path_start, s.end(), '?');
 
@@ -66,15 +66,15 @@ std::pair<URL, bool> URL::create_from_raw_target(const std::string& src)
 
 	std::pair<std::string, bool> decoded = URL::decode(raw_path);
 	if (!decoded.second)
-		return std::make_pair(url, false);
+		return std::make_pair(url, URL::BAD_SYNTAX);
 
 	std::pair<std::string, bool> normalized = URL::normalize(decoded.first);
 	if (!normalized.second)
-		return std::make_pair(url, false);
+		return std::make_pair(url, URL::OUTSIDE_ROOT);
 
 	url.path = normalized.first;
 
-	return std::make_pair(url, true);
+	return std::make_pair(url, URL::OK);
 }
 
 std::string URL::encode(const std::string& s)

@@ -20,8 +20,13 @@ struct URL
 	static std::pair<std::string, bool> decode(const std::string& s);
 	static std::pair<std::string, bool> normalize(const std::string& s);
 
-	static std::pair<URL, bool> create_from_raw_target(const std::string& src);
+	enum ParsingResult {
+		OK,
+		BAD_SYNTAX,
+		OUTSIDE_ROOT,
+	};
 
+	static std::pair<URL, ParsingResult> create_from_raw_target(const std::string& src);
 };
 
 std::ostream& operator<<(std::ostream& out, const URL& url);
