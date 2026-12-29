@@ -46,7 +46,7 @@ int	status_code_class(int status_code) { return status_code / 100; }
 
 bool Response::is_error() const
 {
-	int class_code = _head.status_code / 100;
+	int class_code = status_code_class(_head.status_code);
 	return class_code == 5 || class_code == 4;
 }
 
