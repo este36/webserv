@@ -86,23 +86,39 @@ void HttpConnexion::prepare_response()
 
 	if (_response.is_error())
 	{
-		_response.head().headers.push_back(std::make_pair("Connection", "close"));
+		// provide configured location error page
 		if (_location != NULL && _response.body() == NULL)
 		{
 			std::map<int, std::string>::const_iterator page = _location->error_pages.find(_response.head().status_code);
 			try {
 				if (page != _location->error_pages.end())
-					_response.set_body(new http::FileBody(page->second));
+					_response.set_body(new http::FileBody(_location->root + page->second));
 			} catch (const std::exception&) {
+				_response.reset();
 				_response.head().status_code = 500;
 			}
 		}
 
-		// check again if the body is null, then provide default body
+		// check again if the body is still NULL then provide server config error pages
+		if (_response.body() == NULL && !_server_config.error_pages.empty())
+		{
+			std::map<int, std::string>::const_iterator page = _server_config.error_pages.find(_response.head().status_code);
+			try {
+				if (page != _server_config.error_pages.end())
+					_response.set_body(new http::FileBody(page->second));
+			} catch (const std::exception&) {
+				_response.reset();
+				_response.head().status_code = 500;
+			}
+		}
+
+		// check again if the body is still NULL, then provide default body
 		if (_response.body() == NULL)
 		{
-			_response.set_body( new http::PlainBody(http::reason_phrase(_response.head().status_code)));
+			_response.set_body(new http::PlainBody(http::reason_phrase(_response.head().status_code)));
 		}
+
+		_response.head().headers.push_back(std::make_pair("Connection", "close"));
 	}
 
 	if (_response.body() != NULL)
@@ -111,6 +127,8 @@ void HttpConnexion::prepare_response()
 			std::make_pair("Content-Length", ft::to_string(_response.body()->size()))
 		);
 	}
+	else
+		_response.head().headers.push_back(std::make_pair("Content-Length", ft::to_string(0));
 
 	_head_buffer += ft::to_string(_response.head());
 }
