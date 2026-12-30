@@ -42,7 +42,7 @@ SRCS =\
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 	src/CGI/CGIHandler.cpp \
-	src/handle_get.cpp \
+	src/GetHandler.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
