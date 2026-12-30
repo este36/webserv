@@ -3,6 +3,7 @@
 
 #include <sstream>
 #include <string>
+#include "ft/string_view.hpp"
 
 namespace ft
 {
@@ -30,6 +31,8 @@ void remove_unordered(T& container, std::size_t index)
 		container.back() = container[index];
 	container.pop_back();
 }
+
+std::string append_path(ft::string_view start, ft::string_view rest);
 
 }
 
