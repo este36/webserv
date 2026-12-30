@@ -2,6 +2,7 @@
 #include "http/PlainBody.hpp"
 #include "http/FileBody.hpp"
 #include "ft/utils.hpp"
+#include <sstream>
 
 static std::string allowed_methods(const LocationConfig& location)
 {
@@ -12,6 +13,25 @@ static std::string allowed_methods(const LocationConfig& location)
 		result += *it;
 	}
 	return result;
+}
+
+static std::string create_default_error_page(const int status)
+{
+	std::ostringstream out;
+
+	out <<
+"<!DOCTYPE html>\r\n"
+"<html lang=\"en\">\r\n"
+"<head>\r\n"
+"  <title>" << status << " " << http::reason_phrase(status) << "</title>\r\n"
+"</head>\r\n"
+"<body>\r\n"
+"  <h1>" << status << " " << http::reason_phrase(status) << "</h1>\r\n"
+"  <hr>\r\n"
+"</body>\r\n"
+"</html>\r\n";
+
+	return out.str();
 }
 
 HttpConnexion::HttpConnexion(
@@ -90,12 +110,14 @@ void HttpConnexion::prepare_response()
 		if (_location != NULL && _response.body() == NULL)
 		{
 			std::map<int, std::string>::const_iterator page = _location->error_pages.find(_response.head().status_code);
+			std::string full_path = ft::append_path(_location->root, page->second);
 			try {
 				if (page != _location->error_pages.end())
-					_response.set_body(new http::FileBody(_location->root + page->second));
+					_response.set_body(new http::FileBody(full_path));
 			} catch (const std::exception&) {
 				_response.reset();
 				_response.head().status_code = 500;
+				std::cerr << "Server Error: configured error page " << full_path << " is not accessible" << std::endl;
 			}
 		}
 
@@ -109,13 +131,18 @@ void HttpConnexion::prepare_response()
 			} catch (const std::exception&) {
 				_response.reset();
 				_response.head().status_code = 500;
+				std::cerr << "Server Error: configured error page " << page->second << " is not accessible" << std::endl;
 			}
 		}
 
 		// check again if the body is still NULL, then provide default body
 		if (_response.body() == NULL)
 		{
-			_response.set_body(new http::PlainBody(http::reason_phrase(_response.head().status_code)));
+			_response.set_body(
+				new http::PlainBody(
+					create_default_error_page(_response.head().status_code)
+				)
+			);
 		}
 
 		_response.head().headers.push_back(std::make_pair("Connection", "close"));
