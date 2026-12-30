@@ -2,6 +2,9 @@
 #include "RequestHandler.hpp"
 #include "http/PlainBody.hpp"
 #include "http/FileBody.hpp"
+#include "ft/string_view.hpp"
+#include "ft/utils.hpp"
+#include "ft/StringBuilder.hpp"
 #include <unistd.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -68,7 +71,7 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 		if (std::strcmp(dp->d_name, ".") == 0 || std::strcmp(dp->d_name, "..") == 0)
 			continue;
 
-		std::string path = full_path + "/" + dp->d_name;
+		std::string path = ft::append_path(full_path, dp->d_name);
 
 		if (stat(path.c_str(), &statbuf) == -1)
 			continue;
@@ -77,7 +80,7 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 		 	continue;
 
 		body <<
-"    <li><a href=\"" << target << "/" << dp->d_name << "\">"
+"    <li><a href=\"" << ft::append_path(target, dp->d_name) << "\">"
 		<< dp->d_name << (statbuf.st_mode & S_IFDIR ? "/" : "") << "</a></li>\r\n";
 	}
 
@@ -94,10 +97,11 @@ net::PollTask	*handle_get(
 					const http::Request& request,
 					http::Response& response)
 {
-	std::string full_path = location.root + request.head.uri.path;
+	std::string full_path = ft::append_path(location.root, request.head.uri.path);
 
-	if (request.head.uri.path == "/" && !location.index.empty())
-		full_path += location.index;
+	// if the target is a directory and the index file is configured, then append index file
+	if (*(request.head.uri.path.end() - 1) == '/' && !location.index.empty())
+		full_path = ft::append_path(full_path, location.index);
 
 	// check if the target exists
 	if (access(full_path.c_str(), F_OK) == -1)
@@ -119,6 +123,7 @@ net::PollTask	*handle_get(
 	if (stat(full_path.c_str(), &statbuf) == -1)
 	{
 		response.head().status_code = 500;
+		std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
 		return NULL;
 	}
 
@@ -129,9 +134,37 @@ net::PollTask	*handle_get(
 			response.set_body(new http::FileBody(full_path));
 		}
 		catch (std::exception&) {
+
+			response.reset();
 			response.head().status_code = 500;
+
+			std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
 		}
+
 		return NULL;
+	}
+
+	if (statbuf.st_mode & S_IFDIR && !location.index.empty())
+	{
+		full_path = ft::append_path(full_path, location.index);
+
+		// if the target exists and is readable then return it
+		// if not then it will try auto index if configured, or send 403 if not
+		if (access(full_path.c_str(), F_OK) != -1
+			|| access(full_path.c_str(), R_OK) != -1)
+		{
+			try {
+				response.set_body(new http::FileBody(full_path));
+			}
+			catch (std::exception&) {
+				response.reset();
+
+				response.head().status_code = 500;
+
+				std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+			}
+			return NULL;
+		}
 	}
 
 	if (statbuf.st_mode & S_IFDIR && location.auto_index)
@@ -141,6 +174,8 @@ net::PollTask	*handle_get(
 		if (!create_directory_structure(body, full_path, request.head.uri.path))
 		{
 			response.head().status_code = 500;
+
+			std::cerr << "Server Error: unable to create directory listing at " << full_path << std::endl;
 			return NULL;
 		}
 
