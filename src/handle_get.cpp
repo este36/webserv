@@ -125,7 +125,12 @@ net::PollTask	*handle_get(
 	if (statbuf.st_mode & S_IFREG)
 	{
 		response.head().status_code = 200;
-		response.set_body(new http::FileBody(full_path));
+		try {
+			response.set_body(new http::FileBody(full_path));
+		}
+		catch (std::exception&) {
+			response.head().status_code = 500;
+		}
 		return NULL;
 	}
 
