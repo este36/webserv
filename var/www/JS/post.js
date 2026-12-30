@@ -1,19 +1,12 @@
-const form = document.getElementById("post-form"); // on récupère le formulaire
-const result = document.getElementById("result"); // on récupère la zone de résultat
+const form = document.getElementById("post-form"); // POST form
+const result = document.getElementById("result"); // result box
 
-form.addEventListener("submit", async function(e) { // au moment de l'envoi du formulaire
-    e.preventDefault(); // on empêche le rechargement de la page
-    result.textContent = "Envoi..."; // on affiche un message d'attente
-    try {
-        const data = new URLSearchParams(new FormData(form)); // on récupère les champs (name=...&msg=...)
-        const res = await fetch("../cgi-bin/python-test.py", { // on envoie un POST au CGI
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: data
-        });
-        const text = await res.text(); // on lit la réponse
-        result.textContent = "STATUS: " + res.status + "\n\n" + text; // on affiche code HTTP + corps
-    } catch (err) { // si erreur réseau
-        result.textContent = "ERROR: " + err;
-    }
+form.addEventListener("submit", function(e) { // on form submit
+    e.preventDefault(); // prevent page reload
+    const data = new URLSearchParams(new FormData(form)); // build form body
+    runTest("../cgi-bin/python-test.py", { // send POST to CGI
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: data
+    }, result);
 });

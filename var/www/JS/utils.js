@@ -1,6 +1,6 @@
 // Fonction utilitaire pour faire une requête et afficher status + headers + body
 async function runTest(url, options, resultElement) {
-    resultElement.textContent = "Envoi...";
+    resultElement.textContent = "Loading...";
     try {
         const res = await fetch(url, options);
         const text = await res.text();
@@ -10,8 +10,8 @@ async function runTest(url, options, resultElement) {
         });
         resultElement.textContent =
             "STATUS: " + res.status + "\n\n" +
-            "HEADERS:\n" + (headers || "(vide)\n") + "\n" +
-            "BODY:\n" + text;
+            "HEADERS:\n" + (headers || "(empty)\n") + "\n" +
+            "BODY:\n" + (text || "(empty)");
     } catch (err) {
         resultElement.textContent = "ERROR: " + err;
     }
