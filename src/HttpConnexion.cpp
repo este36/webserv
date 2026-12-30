@@ -128,7 +128,7 @@ void HttpConnexion::prepare_response()
 		);
 	}
 	else
-		_response.head().headers.push_back(std::make_pair("Content-Length", ft::to_string(0)));
+		_response.head().headers.push_back(std::make_pair("Content-Length", "0"));
 
 	_head_buffer += ft::to_string(_response.head());
 }
