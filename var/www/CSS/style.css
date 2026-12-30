@@ -5,11 +5,8 @@ body
 	display: flex;
 	justify-content: center;
 	align-items: center;
-
     text-align: center;
 	color: white;
-	border-bottom-color: aqua;
-
     font-family: Arial, sans-serif;
 	background-image: url("../images/Background.jpg");
     background-size: cover;
@@ -22,15 +19,19 @@ button
 	color: black;
 	text-align: center;
 	font-family: Arial, Helvetica, sans-serif;
-    font-size: 140%;
-    padding: 15px 20px;
+    font-size: 120%;
+    padding: 12px 20px;
     cursor: pointer;
+    border-radius: 6px;
+    border: none;
+    margin: 5px;
 }
 
 .container 
 {
-    width: 40%;
-    margin: 80px auto;
+    width: 50%;
+    min-width: 400px;
+    margin: 60px auto;
     padding: 30px;
     background-color: rgba(0, 0, 0, 0.65);
     border-radius: 25px;
@@ -40,22 +41,19 @@ button
 {
     display: block;
     margin-top: 30px;
+    color: #8ab4f8;
 }
 
-input
+input, textarea
 {
     font-family: Arial, sans-serif;
     font-size: 100%;
-    padding: 14px 12px;
+    padding: 12px;
     margin: 5px;
     border-radius: 6px;
     border: 1px solid #ccc;
-}
-
-#result
-{
-    white-space: pre-wrap;
-    margin-top: 20px;
+    width: 40%;
+    min-width: 150px;
 }
 
 .extra-grid
@@ -72,7 +70,7 @@ input
     background-color: rgba(255, 255, 255, 0.1);
     border-radius: 12px;
     padding: 15px;
-    min-width: 130px;
+    min-width: 140px;
 }
 
 .extra-card h3
@@ -84,5 +82,12 @@ input
 #result
 {
     white-space: pre-wrap;
+    text-align: left;
+    background-color: rgba(0, 0, 0, 0.5);
+    padding: 15px;
+    border-radius: 10px;
     margin-top: 20px;
+    font-family: monospace;
+    font-size: 90%;
+    overflow-x: auto;
 }

@@ -12,21 +12,21 @@
 
         <h1>POST Tests</h1>
 
-        <a href="../index.html">Back to Home</a>
+        <form id="post-form">
+            <input type="text" name="name" placeholder="Nombre" required>
+            <input type="text" name="msg" placeholder="Mensaje" required>
+            <button type="submit">Envoyer POST</button>
+        </form>
 
-		<form id ="post-form">
-			<input type="text" name="name" placeholder="Name" required>
-			<input type="text" name="msg" placeholder="Message" required>
+        <div id="result"></div>
 
-			<button type="submit">Envoyer POST</button>
-		</form>
+        <a class="back-home" href="../index.html">Back to Home</a>
 
-		<div id="result"></div>
-
-		<a class="back-home" href="../index.html">Back-HOME</a>
     </div>
 
-	<script src="../JS/post.js"></script>
+    <script src="../JS/utils.js"></script>
+    <script src="../JS/post.js"></script>
+
 </body>
 
 </html>

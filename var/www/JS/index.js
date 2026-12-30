@@ -1,40 +1,26 @@
-const btn404 = document.getElementById("test-404"); // bouton test 404
-const btnCgi = document.getElementById("test-cgi"); // bouton test CGI
-const btnAuto = document.getElementById("test-autoindex"); // bouton test autoindex
 const result = document.getElementById("result"); // zone de résultat
 
-// Test 404 : route qui n'existe pas
-btn404.addEventListener("click", async function() {
-    result.textContent = "Envoi...";
-    try {
-        const res = await fetch("no-existe-pas.html");
-        const text = await res.text();
-        result.textContent = "STATUS: " + res.status + "\n\n" + text;
-    } catch (err) {
-        result.textContent = "ERROR: " + err;
-    }
+// 1. Test 404 : route inexistante
+document.getElementById("test-404").addEventListener("click", function() {
+    runTest("no-existe-pas.html", {}, result);
 });
 
-// Test CGI : passage de paramètres dans l'URL
-btnCgi.addEventListener("click", async function() {
-    result.textContent = "Envoi...";
-    try {
-        const res = await fetch("cgi-bin/python-test.py?test=1&lang=fr");
-        const text = await res.text();
-        result.textContent = "STATUS: " + res.status + "\n\n" + text;
-    } catch (err) {
-        result.textContent = "ERROR: " + err;
-    }
+// 2. Test CGI : query string
+document.getElementById("test-cgi").addEventListener("click", function() {
+    runTest("cgi-bin/python-test.py?test=1&lang=fr", {}, result);
 });
 
-// Test autoindex : dossier sans index.html
-btnAuto.addEventListener("click", async function() {
-    result.textContent = "Envoi...";
-    try {
-        const res = await fetch("GET/");
-        const text = await res.text();
-        result.textContent = "STATUS: " + res.status + "\n\n" + text;
-    } catch (err) {
-        result.textContent = "ERROR: " + err;
-    }
+// 3. Test Autoindex : dossier sans index.html
+document.getElementById("test-autoindex").addEventListener("click", function() {
+    runTest("GET/", {}, result);
+});
+
+// 4. Test méthode non autorisée (PUT) : doit donner 405 ou 501
+document.getElementById("test-put").addEventListener("click", function() {
+    runTest("index.html", { method: "PUT" }, result);
+});
+
+// 5. Test Path Traversal : doit être bloqué (400, 403 ou 404)
+document.getElementById("test-traversal").addEventListener("click", function() {
+    runTest("..%2F..%2Fetc%2Fpasswd", {}, result);
 });

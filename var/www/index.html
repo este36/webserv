@@ -2,10 +2,8 @@
 <html>
 
 <head>
-
 	<title>Webserv Tester</title>
 	<link rel="stylesheet" href="CSS/style.css">
-
 </head>
 
 <body>
@@ -13,7 +11,7 @@
 	<div class="container">
 
 	    <h1>Webserv Tester</h1>
-	    <p>Test page</p>
+	    <p>My first test page.</p>
 
 		<h2>HTTP Tests</h2>
 		
@@ -28,8 +26,6 @@
 			<a href="DELETE/delete.html">
 			    <button>DELETE</button>
 			</a>
-		
-		<h1>	</h1>
 
 		<h2>Extra Tests</h2>
 
@@ -41,8 +37,23 @@
 			</div>
 
 			<div class="extra-card">
-				<h3>Test-autoindex</h3>
-				<button id="Test-autoindex">Autoindex</button>
+				<h3>Test CGI</h3>
+				<button id="test-cgi">CGI</button>
+			</div>
+
+			<div class="extra-card">
+				<h3>Test Autoindex</h3>
+				<button id="test-autoindex">Autoindex</button>
+			</div>
+
+			<div class="extra-card">
+				<h3>Test PUT (405/501)</h3>
+				<button id="test-put">PUT</button>
+			</div>
+
+			<div class="extra-card">
+				<h3>Test Traversal</h3>
+				<button id="test-traversal">../etc</button>
 			</div>
 
 		</div>
@@ -51,6 +62,7 @@
 
 	</div>
 
+	<script src="JS/utils.js"></script>
 	<script src="JS/index.js"></script>
 
 </body>
