@@ -31,7 +31,6 @@ struct Request
 	RequestHead	head;
 	std::string	body;
 
-	std::string		get_extention() const;
 	Headers 		trailers;
 };
 

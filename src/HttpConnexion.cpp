@@ -58,7 +58,7 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*location)));
 		return NULL;
 	}
-	const std::string extension = request.get_extention();
+	const std::string extension = request.head.uri.get_extension();
 	if (request.head.method != http::METHOD_DELETE && (extension == ".py" || extension == ".php"))
 		return handle_cgi(_server_config, request, response);
 

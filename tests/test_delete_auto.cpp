@@ -30,13 +30,6 @@ namespace
 			++g_failed;
 	}
 
-	void report_todo(const std::string& description, int expected, int actual)
-	{
-		std::cout << "[TODO] " << description
-			<< " (attendu " << expected << ", reçu " << actual << ")"
-			<< std::endl;
-	}
-
 	std::string make_temp_directory()
 	{
 		static unsigned long serial = 0;
@@ -175,16 +168,10 @@ namespace
 		const bool created = write_file(expected_target);
 		int status = -1;
 		const bool called = invoke_delete(location, "/files/sample.txt", status);
-		const bool conforms = created && called && status == 204
-			&& !path_exists(expected_target);
-		if (conforms)
-			report(true,
-				"Mapping de location : /files/sample.txt vise root/sample.txt",
-				204, status);
-		else
-			report_todo(
-				"Mapping de location : /files/sample.txt doit viser root/sample.txt",
-				204, status);
+		report(created && called && status == 204
+			&& !path_exists(expected_target),
+			"Mapping de location : /files/sample.txt vise root/sample.txt",
+			204, status);
 	}
 }
 
