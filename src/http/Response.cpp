@@ -44,6 +44,26 @@ const AStreamableBody *Response::body() const { return _body; }
 
 int	status_code_class(int status_code) { return status_code / 100; }
 
+std::string escape_unsafe_data(const std::string& s)
+{
+	std::ostringstream res;
+
+	for (std::string::const_iterator cit = s.begin(); cit != s.end(); ++cit)
+	{
+		switch (*cit)
+		{
+			case '&':	res << "&amp;";	break;
+			case '<':	res << "&lt;";	break;
+			case '>':	res << "&gt";	break;
+			case '"':	res << "&quot";	break;
+			case '\'':	res << "&#39";	break;
+			default:	res << *cit;
+		}
+	}
+
+	return res.str();
+}
+
 bool Response::is_error() const
 {
 	int class_code = status_code_class(_head.status_code);

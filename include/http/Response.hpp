@@ -53,6 +53,7 @@ public:
 
 std::string reason_phrase(int status_code);
 int			status_code_class(int status_code);
+std::string escape_unsafe_data(const std::string& s);
 
 }
 
