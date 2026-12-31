@@ -19,7 +19,8 @@ bool RequestHandler::build_target(
 		if (uri_path.compare(0, location_path.size(), location_path) != 0)
 			return false;
 		if (uri_path.size() > location_path.size()
-			&& uri_path[location_path.size()] != '/')
+			&& uri_path[location_path.size()] != '/'
+			&& location_path[location_path.size() - 1] != '/')
 			return false;
 
 		relative_path = uri_path.substr(location_path.size());
