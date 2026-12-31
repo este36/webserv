@@ -153,8 +153,8 @@ net::PollTask	*handle_get(
 		std::memset(&index_statbuf, 0, sizeof(index_statbuf));
 
 		if (access(index_path.c_str(), F_OK) != -1
-			&& access(index_path.c_str(), F_OK) != -1
-			&& stat(index_path.c_str(), &index_statbuf)
+			&& access(index_path.c_str(), R_OK) != -1
+			&& stat(index_path.c_str(), &index_statbuf) != -1
 			&& index_statbuf.st_mode & S_IFREG)
 		{
 			try {
