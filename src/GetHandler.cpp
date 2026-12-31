@@ -50,10 +50,10 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 "    	margin-left: 1rem;\r\n"
 "    }\r\n"
 "  </style>\r\n"
-"  <title>Directory listing for " << target << "</title>\r\n"
+"  <title>Directory listing for " << http::escape_unsafe_data(target) << "</title>\r\n"
 "</head>\r\n"
 "<body>\r\n"
-"  <h1>Directory listing for " << target << "</h1>\r\n"
+"  <h1>Directory listing for " << http::escape_unsafe_data(target) << "</h1>\r\n"
 "  <hr>\r\n"
 "  <ul>\r\n";
 
@@ -80,8 +80,8 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 		 	continue;
 
 		body <<
-"    <li><a href=\"" << ft::append_path(target, dp->d_name) << "\">"
-		<< dp->d_name << (statbuf.st_mode & S_IFDIR ? "/" : "") << "</a></li>\r\n";
+"    <li><a href=\"" << http::escape_unsafe_data(ft::append_path(target, dp->d_name)) << "\">"
+		<< http::escape_unsafe_data(dp->d_name) << (statbuf.st_mode & S_IFDIR ? "/" : "") << "</a></li>\r\n";
 	}
 
 	body <<
