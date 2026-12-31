@@ -143,6 +143,13 @@ net::PollTask	*handle_get(
 		return NULL;
 	}
 
+	// to traverse a directory we need execution permission on that directory
+	if (statbuf.st_mode & S_IFDIR && access(full_path.c_str(), X_OK) == -1)
+	{
+		response.head().status_code = 403;
+		return NULL;
+	}
+
 	// if the target is a directory and the index file is configured, then append index file
 	// and check if the index file exists and just send it
 	if (statbuf.st_mode & S_IFDIR && !location.index.empty())
