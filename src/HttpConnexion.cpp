@@ -63,6 +63,21 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 		return NULL;
 	}
 
+	// redirections are handled before knowing if the method is allowed (nginx behaviour)
+	if (_location->is_redirect)
+	{
+		response.head().status_code = _location->redirect_code;
+
+		if (http::status_code_class(_location->redirect_code) == 3)
+		{
+			response.set_header("Location", _location->redirect_url);
+			return NULL;
+		}
+
+		response.set_body(new http::PlainBody(_location->redirect_url));
+		return NULL;
+	}
+
 	// check if the method is not allowed
 	if (std::find(
 			_location->accepts_methods.begin(),
@@ -70,23 +85,7 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 			ft::to_string(request.head.method)) == _location->accepts_methods.end())
 	{
 		response.head().status_code = 405;
-		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*_location)));
-		return NULL;
-	}
-
-	if (_location->is_redirect)
-	{
-		response.head().status_code = _location->redirect_code;
-
-		if (http::status_code_class(_location->redirect_code) == 3)
-		{
-			response.head().headers.push_back(
-				std::make_pair("Location", _location->redirect_url)
-			);
-			return NULL;
-		}
-
-		response.set_body(new http::PlainBody(_location->redirect_url));
+		response.set_header("Allow", allowed_methods(*_location));
 		return NULL;
 	}
 
@@ -147,17 +146,13 @@ void HttpConnexion::prepare_response()
 			);
 		}
 
-		_response.head().headers.push_back(std::make_pair("Connection", "close"));
+		_response.set_header("Connection", "close");
 	}
 
 	if (_response.body() != NULL)
-	{
-		_response.head().headers.push_back(
-			std::make_pair("Content-Length", ft::to_string(_response.body()->size()))
-		);
-	}
+		_response.set_header("Content-Length", ft::to_string(_response.body()->size()));
 	else
-		_response.head().headers.push_back(std::make_pair("Content-Length", "0"));
+		_response.set_header(std::make_pair("Content-Length", "0"));
 
 	_head_buffer += ft::to_string(_response.head());
 }
