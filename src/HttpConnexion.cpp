@@ -152,7 +152,7 @@ void HttpConnexion::prepare_response()
 	if (_response.body() != NULL)
 		_response.set_header("Content-Length", ft::to_string(_response.body()->size()));
 	else
-		_response.set_header(std::make_pair("Content-Length", "0"));
+		_response.set_header("Content-Length", "0");
 
 	_head_buffer += ft::to_string(_response.head());
 }

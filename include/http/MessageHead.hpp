@@ -29,7 +29,7 @@ struct MessageHead
 };
 
 // get a pointer to the first occurence of the header with the given key, or NULL if it does not exists
-Headers::iterator find_first_header(const MessageHead& head, std::string key);
+Headers::iterator find_first_header(MessageHead& head, std::string key);
 
 // get all occurrence of headers with the given key
 std::vector<Headers::iterator> find_headers(const MessageHead& head, std::string key);
