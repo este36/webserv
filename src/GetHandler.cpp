@@ -89,6 +89,8 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 "  <hr>\r\n"
 "</body>\r\n"
 "</html>\r\n";
+
+	closedir(dirp);
 	return true;
 }
 
