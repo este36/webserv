@@ -101,10 +101,6 @@ net::PollTask	*handle_get(
 {
 	std::string full_path = ft::append_path(location.root, request.head.uri.path);
 
-	// if the target is a directory and the index file is configured, then append index file
-	if (*(request.head.uri.path.end() - 1) == '/' && !location.index.empty())
-		full_path = ft::append_path(full_path, location.index);
-
 	// check if the target exists
 	if (access(full_path.c_str(), F_OK) == -1)
 	{
@@ -147,24 +143,29 @@ net::PollTask	*handle_get(
 		return NULL;
 	}
 
+	// if the target is a directory and the index file is configured, then append index file
+	// and check if the index file exists and just send it
 	if (statbuf.st_mode & S_IFDIR && !location.index.empty())
 	{
-		full_path = ft::append_path(full_path, location.index);
+		std::string index_path = ft::append_path(full_path, location.index);
+		struct stat index_statbuf;
 
-		// if the target exists and is readable then return it
-		// if not then it will try auto index if configured, or send 403 if not
-		if (access(full_path.c_str(), F_OK) != -1
-			&& access(full_path.c_str(), R_OK) != -1)
+		std::memset(&index_statbuf, 0, sizeof(index_statbuf));
+
+		if (access(index_path.c_str(), F_OK) != -1
+			&& access(index_path.c_str(), F_OK) != -1
+			&& stat(index_path.c_str(), &index_statbuf)
+			&& index_statbuf.st_mode & S_IFREG)
 		{
 			try {
-				response.set_body(new http::FileBody(full_path));
+				response.set_body(new http::FileBody(index_path));
 			}
 			catch (std::exception&) {
-				response.reset();
 
+				response.reset();
 				response.head().status_code = 500;
 
-				std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+				std::cerr << "Server Error: file " << index_path << "should be accessible" << std::endl;
 				return NULL;
 			}
 
