@@ -76,7 +76,7 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 		if (stat(path.c_str(), &statbuf) == -1)
 			continue;
 
-		if (!(statbuf.st_mode & S_IRUSR))
+		if (access(path.c_str(), R_OK) == -1)
 		 	continue;
 
 		body <<
@@ -129,7 +129,6 @@ net::PollTask	*handle_get(
 
 	if (statbuf.st_mode & S_IFREG)
 	{
-		response.head().status_code = 200;
 		try {
 			response.set_body(new http::FileBody(full_path));
 		}
@@ -139,8 +138,10 @@ net::PollTask	*handle_get(
 			response.head().status_code = 500;
 
 			std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+			return NULL;
 		}
 
+		response.head().status_code = 200;
 		return NULL;
 	}
 
@@ -151,7 +152,7 @@ net::PollTask	*handle_get(
 		// if the target exists and is readable then return it
 		// if not then it will try auto index if configured, or send 403 if not
 		if (access(full_path.c_str(), F_OK) != -1
-			|| access(full_path.c_str(), R_OK) != -1)
+			&& access(full_path.c_str(), R_OK) != -1)
 		{
 			try {
 				response.set_body(new http::FileBody(full_path));
@@ -162,7 +163,10 @@ net::PollTask	*handle_get(
 				response.head().status_code = 500;
 
 				std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+				return NULL;
 			}
+
+			response.head().status_code = 200;
 			return NULL;
 		}
 	}
@@ -179,9 +183,8 @@ net::PollTask	*handle_get(
 			return NULL;
 		}
 
-		response.head().status_code = 200;
 		response.set_body(new http::PlainBody(body.str()));
-
+		response.head().status_code = 200;
 		return NULL;
 	}
 
