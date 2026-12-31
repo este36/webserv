@@ -12,6 +12,91 @@
 namespace http
 {
 
+ft::unordered_map<std::string, std::string> URL::mime_types;
+
+void URL::init_mime_types()
+{
+	// extracted from https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types
+	URL::mime_types[".aac"] = "audio/aac";
+	URL::mime_types[".abw"] = "application/x-abiword";
+	URL::mime_types[".apng"] = "image/apng";
+	URL::mime_types[".arc"] = "application/x-freearc";
+	URL::mime_types[".avif"] = "image/avif";
+	URL::mime_types[".avi"] = "video/x-msvideo";
+	URL::mime_types[".azw"] = "application/vnd.amazon.ebook";
+	URL::mime_types[".bin"] = "application/octet-stream";
+	URL::mime_types[".bmp"] = "image/bmp";
+	URL::mime_types[".bz"] = "application/x-bzip";
+	URL::mime_types[".bz2"] = "application/x-bzip2";
+	URL::mime_types[".cda"] = "application/x-cdf";
+	URL::mime_types[".csh"] = "application/x-csh";
+	URL::mime_types[".css"] = "text/css";
+	URL::mime_types[".csv"] = "text/csv";
+	URL::mime_types[".doc"] = "application/msword";
+	URL::mime_types[".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+	URL::mime_types[".eot"] = "application/vnd.ms-fontobject";
+	URL::mime_types[".epub"] = "application/epub+zip";
+	URL::mime_types[".gz"] = "application/gzip";
+	URL::mime_types[".gif"] = "image/gif";
+	URL::mime_types[".htm"] = "text/html";
+	URL::mime_types[".html"] = "text/html";
+	URL::mime_types[".ico"] = "image/vnd.microsoft.icon";
+	URL::mime_types[".ics"] = "text/calendar";
+	URL::mime_types[".jar"] = "application/java-archive";
+	URL::mime_types[".jpeg"] = "image/jpeg";
+	URL::mime_types[".js"] = "text/javascript";
+	URL::mime_types[".json"] = "application/json";
+	URL::mime_types[".jsonld"] = "application/ld+json";
+	URL::mime_types[".md"] = "text/markdown";
+	URL::mime_types[".mid"] = "audio/midi";
+	URL::mime_types[".mjs"] = "text/javascript";
+	URL::mime_types[".m4a"] = "audio/mp4";
+	URL::mime_types[".mp3"] = "audio/mpeg";
+	URL::mime_types[".mp4"] = "video/mp4";
+	URL::mime_types[".mpeg"] = "video/mpeg";
+	URL::mime_types[".mpkg"] = "application/vnd.apple.installer+xml";
+	URL::mime_types[".odp"] = "application/vnd.oasis.opendocument.presentation";
+	URL::mime_types[".ods"] = "application/vnd.oasis.opendocument.spreadsheet";
+	URL::mime_types[".odt"] = "application/vnd.oasis.opendocument.text";
+	URL::mime_types[".oga"] = "audio/ogg";
+	URL::mime_types[".ogv"] = "video/ogg";
+	URL::mime_types[".ogx"] = "application/ogg";
+	URL::mime_types[".opus"] = "audio/ogg";
+	URL::mime_types[".otf"] = "font/otf";
+	URL::mime_types[".png"] = "image/png";
+	URL::mime_types[".pdf"] = "application/pdf";
+	URL::mime_types[".php"] = "application/x-httpd-php";
+	URL::mime_types[".ppt"] = "application/vnd.ms-powerpoint";
+	URL::mime_types[".pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+	URL::mime_types[".rar"] = "application/vnd.rar";
+	URL::mime_types[".rtf"] = "application/rtf";
+	URL::mime_types[".sh"] = "application/x-sh";
+	URL::mime_types[".svg"] = "image/svg+xml";
+	URL::mime_types[".tar"] = "application/x-tar";
+	URL::mime_types[".tif"] = "image/tiff";
+	URL::mime_types[".ts"] = "video/mp2t";
+	URL::mime_types[".ttf"] = "font/ttf";
+	URL::mime_types[".txt"] = "text/plain";
+	URL::mime_types[".vsd"] = "application/vnd.visio";
+	URL::mime_types[".wasm"] = "application/wasm";
+	URL::mime_types[".wav"] = "audio/wav";
+	URL::mime_types[".weba"] = "audio/webm";
+	URL::mime_types[".webm"] = "video/webm";
+	URL::mime_types[".webmanifest"] = "application/manifest+json";
+	URL::mime_types[".webp"] = "image/webp";
+	URL::mime_types[".woff"] = "font/woff";
+	URL::mime_types[".woff2"] = "font/woff2";
+	URL::mime_types[".xhtml"] = "application/xhtml+xml";
+	URL::mime_types[".xls"] = "application/vnd.ms-excel";
+	URL::mime_types[".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+	URL::mime_types[".xml"] = "application/xml";
+	URL::mime_types[".xul"] = "application/vnd.mozilla.xul+xml";
+	URL::mime_types[".zip"] = "application/zip";
+	URL::mime_types[".3gp"] = "video/3gpp";
+	URL::mime_types[".3g2"] = "video/3gpp2";
+	URL::mime_types[".7z"] = "application/x-7z-compressed";
+}
+
 static bool is_valid_url_byte(unsigned char c)
 {
 	return c >= 0x20 && c <= 0x7E;
