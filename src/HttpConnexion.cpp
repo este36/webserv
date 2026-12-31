@@ -110,14 +110,16 @@ void HttpConnexion::prepare_response()
 		if (_location != NULL && _response.body() == NULL)
 		{
 			std::map<int, std::string>::const_iterator page = _location->error_pages.find(_response.head().status_code);
-			std::string full_path = ft::append_path(_location->root, page->second);
-			try {
-				if (page != _location->error_pages.end())
+			if (page != _location->error_pages.end())
+			{
+				std::string full_path = ft::append_path(_location->root, page->second);
+				try {
 					_response.set_body(new http::FileBody(full_path));
-			} catch (const std::exception&) {
-				_response.reset();
-				_response.head().status_code = 500;
-				std::cerr << "Server Error: configured error page " << full_path << " is not accessible" << std::endl;
+				} catch (const std::exception&) {
+					_response.reset();
+					_response.head().status_code = 500;
+					std::cerr << "Server Error: configured error page " << full_path << " is not accessible" << std::endl;
+				}
 			}
 		}
 
