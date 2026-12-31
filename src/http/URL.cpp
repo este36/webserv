@@ -17,6 +17,28 @@ static bool is_valid_url_byte(unsigned char c)
 	return c >= 0x20 && c <= 0x7E;
 }
 
+std::string URL::get_extension() const
+{
+	if (path.empty() || path[path.size() - 1] == '/')
+		return "";
+
+	const std::size_t dot = path.rfind('.');
+	if (dot == std::string::npos)
+		return "";
+
+	const std::string extension = path.substr(dot);
+
+	std::size_t i = 1;
+	while (i < extension.size())
+	{
+		if (!std::isalnum(static_cast<unsigned char>(extension[i])))
+			return "";
+		++i;
+	}
+
+	return extension;
+}
+
 std::pair<URL, URL::ParsingResult> URL::create_from_raw_target(const std::string& src)
 {
 	URL url;

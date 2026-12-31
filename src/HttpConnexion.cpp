@@ -90,7 +90,7 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 		return NULL;
 	}
 
-	const std::string extension = request.get_extention();
+	const std::string extension = request.head.uri.get_extension();
 	if (extension == ".py" || extension == ".php")
 		return handle_cgi(_server_config, request, response);
 

@@ -27,6 +27,7 @@ struct URL
 	};
 
 	static std::pair<URL, ParsingResult> create_from_raw_target(const std::string& src);
+	std::string get_extension() const;
 };
 
 std::ostream& operator<<(std::ostream& out, const URL& url);
