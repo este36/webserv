@@ -43,6 +43,10 @@ public:
 	bool is_error() const;
  	void reset();
 
+	// update first occurence of the header with provided key
+	// or create a new header with provided key and value
+	void set_header(const std::string& key, const std::string& val);
+
 	AStreamableBody *body();
 	const AStreamableBody *body() const;
 };

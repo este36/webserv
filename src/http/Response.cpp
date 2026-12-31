@@ -50,6 +50,15 @@ bool Response::is_error() const
 	return class_code == 5 || class_code == 4;
 }
 
+void Response::set_header(const std::string& key, const std::string& val)
+{
+	Headers::iterator header = find_first_header(_head, key);
+	if (header == _head.headers.end())
+		_head.headers.push_back(std::make_pair(key, val));
+	else
+		*header = std::make_pair(key, val);
+}
+
 // Useful documentation:
 // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
 std::string reason_phrase(int status_code)
