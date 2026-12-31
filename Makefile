@@ -39,6 +39,7 @@ SRCS =\
 	src/HttpConnexion.cpp \
 	src/HttpConnexionFactory.cpp \
 	src/UploadHandler.cpp \
+	src/DeleteHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 	src/CGI/CGIHandler.cpp \

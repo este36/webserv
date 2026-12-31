@@ -56,8 +56,8 @@ HttpConnexion::~HttpConnexion()
 
 net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, http::Response& response)
 {
-
 	_location = _server_config.find_location(request.head.uri.path);
+
 	if (_location == NULL)
 	{
 		response.head().status_code = 404;
@@ -96,7 +96,14 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 
 	if (request.head.method == http::METHOD_GET)
 		return handle_get(*_location, request, response);
-	return handle_upload(*_location, request, response);
+	if (request.head.method == http::METHOD_POST)
+		return handle_upload(*_location, request, response);
+	if (request.head.method == http::METHOD_DELETE)
+		return handle_delete(*_location, request, response);
+
+	response.head().status_code = 500;
+	std::cerr << "Server Error: " __FILE__ << ":" << __LINE__ << ": unreachable" << std::endl;
+	return NULL;
 }
 
 
