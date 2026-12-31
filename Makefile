@@ -39,6 +39,7 @@ SRCS =\
 	src/HttpConnexion.cpp \
 	src/HttpConnexionFactory.cpp \
 	src/UploadHandler.cpp \
+	src/DeleteHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
 	src/CGI/CGIHandler.cpp \
@@ -50,7 +51,8 @@ TESTS_SRCS =\
 	tests/test_url.cpp\
 	tests/test_request_parser.cpp \
 	tests/test_request_parser_auto.cpp \
-	tests/test_post_auto.cpp
+	tests/test_post_auto.cpp \
+	tests/test_delete_auto.cpp
 
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\

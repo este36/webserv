@@ -32,32 +32,41 @@ HttpConnexion::~HttpConnexion()
 
 net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, http::Response& response)
 {
-	const std::string extension = request.get_extention();
-	if (extension == ".py" || extension == ".php")
-		return handle_cgi(_server_config, request, response);
-	if (request.head.method != http::METHOD_GET && request.head.method != http::METHOD_POST)
+	if (request.head.method != http::METHOD_GET
+		&& request.head.method != http::METHOD_POST
+		&& request.head.method != http::METHOD_DELETE)
 	{
 		response.head().status_code = 501;
 		return NULL;
 	}
 
 	const LocationConfig *location = _server_config.find_location(request.head.uri.path);
-	if (location == NULL) { response.head().status_code = 404; return NULL; }
+	if (location == NULL)
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
 
 	const std::string method = ft::to_string(request.head.method);
 	bool is_allowed = false;
 	for (std::vector<std::string>::const_iterator it = location->accepts_methods.begin(); it != location->accepts_methods.end(); ++it)
 	if (*it == method)
 		is_allowed = true;
-	if (!is_allowed) {
+	if (!is_allowed)
+	{
 		response.head().status_code = 405;
 		response.head().headers.push_back(std::make_pair("Allow", allowed_methods(*location)));
 		return NULL;
 	}
+	const std::string extension = request.head.uri.get_extension();
+	if (request.head.method != http::METHOD_DELETE && (extension == ".py" || extension == ".php"))
+		return handle_cgi(_server_config, request, response);
 
 	if (request.head.method == http::METHOD_GET)
 		return handle_get(*location, request, response);
-	return handle_upload(*location, request, response);
+	if (request.head.method == http::METHOD_POST)
+		return handle_upload(*location, request, response);
+	return handle_delete(*location, request, response);
 }
 
 

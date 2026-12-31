@@ -14,7 +14,7 @@ net::PollTask	*handle_cgi(
 					http::Response& response);
 
 net::PollTask	*handle_delete(
-					const ServerConfig& server_config,
+					const LocationConfig& location,
 					const http::Request& request,
 					http::Response& response);
 
