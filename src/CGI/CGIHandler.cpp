@@ -353,12 +353,7 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 		return NULL;
 	}
 
-	std::map<std::string, std::string>::const_iterator it = location->cgis.find(request.head.uri.get_extension());
-	if (it == location->cgis.end())
-		return NULL;
-
-
-	std::string interpreter = it->second;
+	std::string interpreter = cgi->second;
 
 	return CGIHandler::create(request, response, script_path, interpreter);
 }

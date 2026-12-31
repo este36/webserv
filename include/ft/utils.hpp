@@ -33,6 +33,7 @@ void remove_unordered(T& container, std::size_t index)
 }
 
 std::string append_path(ft::string_view start, ft::string_view rest);
+std::string get_file_extension(const std::string& path);
 
 }
 

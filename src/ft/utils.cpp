@@ -37,5 +37,28 @@ std::string append_path(ft::string_view start, ft::string_view rest)
 	return res.str();
 }
 
+std::string get_file_extension(const std::string& path)
+{
+	if (path.empty() || path[path.size() - 1] == '/')
+		return "";
+
+	const std::size_t dot = path.rfind('.');
+	if (dot == std::string::npos)
+		return "";
+
+	const std::string extension = path.substr(dot);
+
+	std::size_t i = 1;
+	while (i < extension.size())
+	{
+		if (!std::isalnum(static_cast<unsigned char>(extension[i])))
+			return "";
+		++i;
+	}
+
+	return extension;
+}
+
+
 
 }
