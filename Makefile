@@ -56,6 +56,9 @@ TESTS_SRCS =\
 	tests/test_delete_auto.cpp \
 	tests/test_get_auto.cpp
 
+PYTHON_TESTS =\
+	tests/test_e2e_server.py
+
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\
 	src/net/example/EchoTaskFactory.cpp\
@@ -94,7 +97,7 @@ obj/%.o: src/%.cpp
 -include $(DEPS)
 
 run_tests: $(TESTS_OBJS) $(TESTS)
-	@TESTS_BINARIES="$(TESTS)" ./tests/run_all_tests.sh
+	@TESTS_BINARIES="$(TESTS)" PYTHON_TESTS="$(PYTHON_TESTS)" ./tests/run_all_tests.sh
 
 test_cgi: $(TESTS_OBJS)
 	@mkdir -p tests/bin
