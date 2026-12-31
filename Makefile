@@ -42,6 +42,7 @@ SRCS =\
 	src/DeleteHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
+	src/RequestHandlerHelper.cpp \
 	src/CGI/CGIHandler.cpp \
 	src/GetHandler.cpp \
 

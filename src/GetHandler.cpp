@@ -99,17 +99,23 @@ net::PollTask	*handle_get(
 					const http::Request& request,
 					http::Response& response)
 {
-	std::string full_path = ft::append_path(location.root, request.head.uri.path);
+	std::string target;
+
+	if (!RequestHandler::build_target(location, request, target))
+	{
+		response.head().status_code = 500;
+		return NULL;
+	}
 
 	// check if the target exists
-	if (access(full_path.c_str(), F_OK) == -1)
+	if (access(target.c_str(), F_OK) == -1)
 	{
 		response.head().status_code = 404;
 		return NULL;
 	}
 
 	// check if the target is readable
-	if (access(full_path.c_str(), R_OK) == -1)
+	if (access(target.c_str(), R_OK) == -1)
 	{
 		response.head().status_code = 403;
 		return NULL;
@@ -118,24 +124,24 @@ net::PollTask	*handle_get(
 	struct stat statbuf;
 	std::memset(&statbuf, 0, sizeof(statbuf));
 
-	if (stat(full_path.c_str(), &statbuf) == -1)
+	if (stat(target.c_str(), &statbuf) == -1)
 	{
 		response.head().status_code = 500;
-		std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+		std::cerr << "Server Error: file " << target << "should be accessible" << std::endl;
 		return NULL;
 	}
 
 	if (statbuf.st_mode & S_IFREG)
 	{
 		try {
-			response.set_body(new http::FileBody(full_path));
+			response.set_body(new http::FileBody(target));
 		}
 		catch (std::exception&) {
 
 			response.reset();
 			response.head().status_code = 500;
 
-			std::cerr << "Server Error: file " << full_path << "should be accessible" << std::endl;
+			std::cerr << "Server Error: file " << target << "should be accessible" << std::endl;
 			return NULL;
 		}
 
@@ -144,7 +150,7 @@ net::PollTask	*handle_get(
 	}
 
 	// to traverse a directory we need execution permission on that directory
-	if (statbuf.st_mode & S_IFDIR && access(full_path.c_str(), X_OK) == -1)
+	if (statbuf.st_mode & S_IFDIR && access(target.c_str(), X_OK) == -1)
 	{
 		response.head().status_code = 403;
 		return NULL;
@@ -154,7 +160,7 @@ net::PollTask	*handle_get(
 	// and check if the index file exists and just send it
 	if (statbuf.st_mode & S_IFDIR && !location.index.empty())
 	{
-		std::string index_path = ft::append_path(full_path, location.index);
+		std::string index_path = ft::append_path(target, location.index);
 		struct stat index_statbuf;
 
 		std::memset(&index_statbuf, 0, sizeof(index_statbuf));
@@ -185,11 +191,11 @@ net::PollTask	*handle_get(
 	{
 		std::ostringstream body;
 
-		if (!create_directory_structure(body, full_path, request.head.uri.path))
+		if (!create_directory_structure(body, target, request.head.uri.path))
 		{
 			response.head().status_code = 500;
 
-			std::cerr << "Server Error: unable to create directory listing at " << full_path << std::endl;
+			std::cerr << "Server Error: unable to create directory listing at " << target << std::endl;
 			return NULL;
 		}
 

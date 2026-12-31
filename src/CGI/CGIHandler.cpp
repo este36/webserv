@@ -320,9 +320,27 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 {
 	const LocationConfig *location = _find_location(server_config, request.head.uri.path);
 	if (!location || location->cgis.empty())
+	{
+		response.head().status_code = 404;
 		return NULL;
+	}
 
-	std::string script_path = location->root + request.head.uri.path;
+	std::map<std::string, std::string>::const_iterator cgi  = location->cgis.find(
+		ft::get_file_extension(request.head.uri.path)
+	);
+	if (cgi == location->cgis.end())
+	{
+		response.head().status_code = 404;
+		return NULL;
+	}
+
+	std::string script_path;
+
+	if (!RequestHandler::build_target(*location, request, script_path))
+	{
+		response.head().status_code = 500;
+		return NULL;
+	}
 
 	if (access(script_path.c_str(), F_OK) != 0)								//comment: Vérifie si le script existe, sinon retourne 404
 	{

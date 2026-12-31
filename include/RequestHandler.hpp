@@ -28,4 +28,15 @@ net::PollTask	*handle_get(
 					const http::Request& request,
 					http::Response& response);
 
+class RequestHandler
+{
+public:
+	
+	static bool build_target(
+					const LocationConfig& location,
+					const http::Request& request,
+					std::string& target);
+
+};
+
 #endif // REQUESTHANDLER_HPP
