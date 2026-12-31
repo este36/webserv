@@ -54,9 +54,9 @@ std::string escape_unsafe_data(const std::string& s)
 		{
 			case '&':	res << "&amp;";	break;
 			case '<':	res << "&lt;";	break;
-			case '>':	res << "&gt";	break;
-			case '"':	res << "&quot";	break;
-			case '\'':	res << "&#39";	break;
+			case '>':	res << "&gt;";	break;
+			case '"':	res << "&quot;";break;
+			case '\'':	res << "&#39;";	break;
 			default:	res << *cit;
 		}
 	}
