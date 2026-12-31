@@ -3,6 +3,7 @@
 #include "http/FileBody.hpp"
 #include "ft/utils.hpp"
 #include <sstream>
+#include <algorithm>
 
 static std::string allowed_methods(const LocationConfig& location)
 {
