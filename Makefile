@@ -96,7 +96,7 @@ obj/%.o: src/%.cpp
 
 -include $(DEPS)
 
-run_tests: $(TESTS_OBJS) $(TESTS)
+run_tests: $(NAME) $(TESTS_OBJS) $(TESTS)
 	@TESTS_BINARIES="$(TESTS)" PYTHON_TESTS="$(PYTHON_TESTS)" ./tests/run_all_tests.sh
 
 test_cgi: $(TESTS_OBJS)
