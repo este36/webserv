@@ -139,6 +139,10 @@ def build_tree(root, server_error_page):
         f.write("<h1>accueil</h1>")
     with open(os.path.join(www, "page.html"), "w") as f:
         f.write("<p>contenu de page</p>")
+    with open(os.path.join(www, "style.css"), "w") as f:
+        f.write("body { color: black; }")
+    with open(os.path.join(www, "data.blob"), "w") as f:
+        f.write("extension inconnue")
     with open(os.path.join(www, "errors", "404.html"), "w") as f:
         f.write("<h1>404 location</h1>")
     with open(os.path.join(www, "auto", "fichier.txt"), "w") as f:
@@ -196,6 +200,33 @@ def run_tests(port):
         and headers.get("content-length") == str(len(body)),
         "200 : GET /page.html sert le fichier avec Content-Length",
         f"status={status} body={body!r}")
+
+    # --- Content-Type from file extension ---
+    _, headers, _ = RawClient("127.0.0.1", port).request("GET", "/page.html")
+    report(headers.get("content-type") == "text/html",
+        "Content-Type : .html servi en text/html",
+        f"content-type={headers.get('content-type')!r}")
+
+    _, headers, _ = RawClient("127.0.0.1", port).request("GET", "/style.css")
+    report(headers.get("content-type") == "text/css",
+        "Content-Type : .css servi en text/css",
+        f"content-type={headers.get('content-type')!r}")
+
+    _, headers, _ = RawClient("127.0.0.1", port).request("GET", "/auto/fichier.txt")
+    report(headers.get("content-type") == "text/plain",
+        "Content-Type : .txt servi en text/plain",
+        f"content-type={headers.get('content-type')!r}")
+
+    _, headers, _ = RawClient("127.0.0.1", port).request("GET", "/data.blob")
+    report(headers.get("content-type") == "application/octet-stream",
+        "Content-Type : extension inconnue en application/octet-stream",
+        f"content-type={headers.get('content-type')!r}")
+
+    # --- Content-Type on configured error page (FileBody) ---
+    _, headers, _ = RawClient("127.0.0.1", port).request("GET", "/missing.html")
+    report(headers.get("content-type") == "text/html",
+        "Content-Type : error_page .html servie en text/html",
+        f"content-type={headers.get('content-type')!r}")
 
     # --- index on directory ---
     status, headers, body = RawClient("127.0.0.1", port).request("GET", "/")
