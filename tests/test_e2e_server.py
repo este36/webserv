@@ -151,6 +151,15 @@ def build_tree(root, server_error_page):
         f.write("extension inconnue")
     with open(os.path.join(www, "deleteme.txt"), "w") as f:
         f.write("a supprimer")
+
+    cgi_dir = os.path.join(www, "cgi-bin")
+    os.makedirs(cgi_dir)
+    cgi_script = ("import sys\n"
+        "sys.stdout.write('Content-Type: text/plain\\r\\n\\r\\nHello CGI')\n")
+    with open(os.path.join(cgi_dir, "hello.py"), "w") as f:
+        f.write(cgi_script)
+    with open(os.path.join(cgi_dir, "hello.bla"), "w") as f:
+        f.write(cgi_script)
     with open(os.path.join(www, "errors", "404.html"), "w") as f:
         f.write("<h1>404 location</h1>")
     with open(os.path.join(www, "auto", "fichier.txt"), "w") as f:
@@ -177,6 +186,8 @@ def write_config(path, port, root, server_error_page):
 		autoindex			on;
 		allow_methods		GET POST DELETE;
 		error_page			404 /errors/404.html;
+		cgi					.py /usr/bin/python3;
+		cgi					.bla /usr/bin/python3;
 	}}
 
 	location /noauto/
@@ -326,6 +337,27 @@ def run_tests(port, www):
     # --- DELETE: 404 on missing target ---
     status, _, _ = RawClient("127.0.0.1", port).request("DELETE", "/deleteme.txt")
     report(status == 404, "404 : DELETE sur cible déjà supprimée", f"status={status}")
+
+    # --- CGI (skipped when the interpreter is unavailable) ---
+    if os.path.isfile("/usr/bin/python3"):
+        status, headers, body = RawClient("127.0.0.1", port).request(
+            "GET", "/cgi-bin/hello.py")
+        report(status == 200 and body == b"Hello CGI"
+            and headers.get("content-type") == "text/plain",
+            "200 : script CGI exécuté avec son Content-Type",
+            f"status={status} body={body!r} content-type={headers.get('content-type')!r}")
+
+        status, headers, body = RawClient("127.0.0.1", port).request(
+            "GET", "/cgi-bin/hello.bla")
+        report(status == 200 and body == b"Hello CGI",
+            "200 : extension CGI custom (.bla) joignable via la map cgis",
+            f"status={status}")
+
+        status, _, _ = RawClient("127.0.0.1", port).request(
+            "GET", "/cgi-bin/missing.py")
+        report(status == 404, "404 : script CGI inexistant", f"status={status}")
+    else:
+        print("[SKIP] tests CGI (/usr/bin/python3 introuvable)")
 
 
 def main():
