@@ -79,8 +79,11 @@ static bool create_directory_structure(std::ostringstream& body, const std::stri
 		if (access(path.c_str(), R_OK) == -1)
 		 	continue;
 
+		std::string raw_link = ft::append_path(target, const_cast<char *>(dp->d_name));
+		std::string safe_link =  http::escape_unsafe_data(raw_link);
+
 		body <<
-"    <li><a href=\"" << http::escape_unsafe_data(ft::append_path(target, dp->d_name)) << "\">"
+"    <li><a href=\"" << safe_link << "\">"
 		<< http::escape_unsafe_data(dp->d_name) << (statbuf.st_mode & S_IFDIR ? "/" : "") << "</a></li>\r\n";
 	}
 
