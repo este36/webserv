@@ -193,6 +193,14 @@ void PollScheduler::run()
 				std::size_t parent_index = std::distance(entry->parent->children.begin(), element);
 				ft::remove_unordered(entry->parent->children, parent_index);
 				entry->parent->task->on_child_finished(entry->task);
+				for (std::vector<pollfd>::iterator it = _pollfds.begin(); it != _pollfds.end(); ++it)
+				{
+					if (it->fd == entry->parent->task->fd())
+					{
+						it->events = entry->parent->task->events();
+						break;
+					}
+				}
 			}
 			delete_entry(entry);
 		}
