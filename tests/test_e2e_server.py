@@ -61,10 +61,16 @@ class RawClient:
 
         lines = head.decode("iso-8859-1").split("\r\n")
         version, status, _ = lines[0].split(" ", 2)
+        status_code = int(status)
         response_headers = {}
         for line in lines[1:]:
             key, _, value = line.partition(": ")
             response_headers[key.lower()] = value
+
+        # 1xx, 204 and 304 responses never carry a body, even without
+        # Content-Length (and the connection may be kept alive)
+        if 100 <= status_code < 200 or status_code in (204, 304):
+            return status_code, response_headers, b""
 
         length = response_headers.get("content-length")
         if length is not None:
@@ -88,7 +94,7 @@ class RawClient:
                 chunks.append(chunk)
             body = b"".join(chunks)
 
-        return int(status.split()[0]), response_headers, body
+        return status_code, response_headers, body
 
     def _read_chunked(self):
         body = b""
@@ -143,6 +149,8 @@ def build_tree(root, server_error_page):
         f.write("body { color: black; }")
     with open(os.path.join(www, "data.blob"), "w") as f:
         f.write("extension inconnue")
+    with open(os.path.join(www, "deleteme.txt"), "w") as f:
+        f.write("a supprimer")
     with open(os.path.join(www, "errors", "404.html"), "w") as f:
         f.write("<h1>404 location</h1>")
     with open(os.path.join(www, "auto", "fichier.txt"), "w") as f:
@@ -193,7 +201,7 @@ def write_config(path, port, root, server_error_page):
         f.write(config)
 
 
-def run_tests(port):
+def run_tests(port, www):
     # --- static file serving ---
     status, headers, body = RawClient("127.0.0.1", port).request("GET", "/page.html")
     report(status == 200 and body == b"<p>contenu de page</p>"
@@ -228,6 +236,13 @@ def run_tests(port):
         "Content-Type : error_page .html servie en text/html",
         f"content-type={headers.get('content-type')!r}")
 
+    # --- Content-Type of the default HTML error page (PlainBody) ---
+    status, headers, body = RawClient("127.0.0.1", port).request("GET", "/noauto/")
+    report(status == 403 and headers.get("content-type") == "text/html"
+        and b"403" in body,
+        "Content-Type : page d'erreur par défaut servie en text/html",
+        f"status={status} content-type={headers.get('content-type')!r}")
+
     # --- index on directory ---
     status, headers, body = RawClient("127.0.0.1", port).request("GET", "/")
     report(status == 200 and body == b"<h1>accueil</h1>",
@@ -238,6 +253,9 @@ def run_tests(port):
     status, headers, body = client.request("GET", "/auto/")
     report(status == 200 and b"fichier.txt" in body and b"sub/" in body,
         "200 : auto_index liste le contenu du répertoire", f"status={status}")
+    report(headers.get("content-type") == "text/html",
+        "Content-Type : listing auto_index servi en text/html",
+        f"content-type={headers.get('content-type')!r}")
     client.close()
 
     # --- 403: no index, no auto_index ---
@@ -295,6 +313,20 @@ def run_tests(port):
     report(status == 404 and headers.get("connection") == "close" and eof,
         "erreur : Connection: close puis fin de connexion", f"status={status}")
 
+    # --- DELETE: 204 with no body framing headers, file actually removed ---
+    target = os.path.join(www, "deleteme.txt")
+    status, headers, body = RawClient("127.0.0.1", port).request("DELETE", "/deleteme.txt")
+    report(status == 204 and body == b""
+        and "content-length" not in headers
+        and "content-type" not in headers
+        and not os.path.exists(target),
+        "204 : DELETE sans Content-Length/Content-Type, fichier supprimé",
+        f"status={status} headers={headers}")
+
+    # --- DELETE: 404 on missing target ---
+    status, _, _ = RawClient("127.0.0.1", port).request("DELETE", "/deleteme.txt")
+    report(status == 404, "404 : DELETE sur cible déjà supprimée", f"status={status}")
+
 
 def main():
     webserv = os.path.abspath(WEBSERV)
@@ -320,7 +352,7 @@ def main():
                 print(output)
             return 1
 
-        run_tests(port)
+        run_tests(port, os.path.join(root, "www"))
     finally:
         server.terminate()
         try:
