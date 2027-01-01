@@ -243,12 +243,8 @@ Le Poller utilise ce descripteur pour surveiller les événements sur le pipe.
 */
 int CGIHandler::fd() const
 {
-	if (_child_finished)
-    	return -1;
-
 	if (_pipe_in.get() != -1)
 		return _pipe_in.get();
-
 	return _pipe_out.get();
 }
 
