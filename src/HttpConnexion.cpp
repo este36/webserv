@@ -191,7 +191,9 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 	{
 		ssize_t ret = _client->receive();
 
-		if (ret <= 0) // Ferme connexion si erreur ou 0 octets
+		if (ret < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+			return net::PollTask::WAIT;
+		if (ret <= 0)
 			return net::PollTask::FINISHED;
 
 		const int parse_status = _request_parser.feed(_client->received_data(), _client->received_length());
@@ -225,8 +227,12 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 	{
 		ssize_t ret = _client->send(_head_buffer.data(), _head_buffer.length());
 
-		if (ret < 0) // fatal error, we cancel the task
+		if (ret < 0)
+		{
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+				return net::PollTask::WAIT;
 			return net::PollTask::FINISHED;
+		}
 		if (ret == 0)
 		{
 			if (_response.body() != NULL)
@@ -248,8 +254,12 @@ net::PollTask::Result	HttpConnexion::resume(short revents)
 
 		ssize_t send_ret = _client->send(_body_buffer.data(), _body_buffer.length());
 
-		if (send_ret < 0) // fatal error, we cancel the task
+		if (send_ret < 0)
+		{
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+				return net::PollTask::WAIT;
 			return net::PollTask::FINISHED;
+		}
 
 		if (send_ret == 0 && chunk_ret == 0) // no more data to process in the body, and everything is now sent to client.
 		{
