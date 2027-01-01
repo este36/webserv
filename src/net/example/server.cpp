@@ -13,7 +13,7 @@ int main(void)
 		new net::TCPListener(
 			"localhost",
 			8080,
-			EchoTaskFactory()
+			new EchoTaskFactory()
 		)
 	);
 
