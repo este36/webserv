@@ -106,7 +106,8 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 	if (request.head.method == http::METHOD_DELETE)
 		return handle_delete(*_location, request, response);
 
-	response.head().status_code = 404;
+	response.head().status_code = 500;
+	std::cerr << "Server Error: " << __FILE__ << ":" << __LINE__ << ": unreachable" << std::endl;
 	return NULL;
 }
 
