@@ -75,7 +75,7 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 			return NULL;
 		}
 
-		response.set_body(new http::PlainBody(_location->redirect_url));
+		response.set_body(new http::PlainBody(_location->redirect_url, "text/plain"));
 		return NULL;
 	}
 
@@ -149,7 +149,8 @@ void HttpConnexion::prepare_response()
 		{
 			_response.set_body(
 				new http::PlainBody(
-					create_default_error_page(_response.head().status_code)
+					create_default_error_page(_response.head().status_code),
+					"text/html"
 				)
 			);
 		}
@@ -157,10 +158,16 @@ void HttpConnexion::prepare_response()
 		_response.set_header("Connection", "close");
 	}
 
-	if (_response.body() != NULL)
-		_response.set_header("Content-Length", ft::to_string(_response.body()->size()));
-	else
-		_response.set_header("Content-Length", "0");
+	if (_response.head().status_code != 204)
+	{
+		if (_response.body() != NULL)
+		{
+			_response.set_header("Content-Length", ft::to_string(_response.body()->size()));
+			_response.set_header("Content-Type", _response.body()->content_type());
+		}
+		else
+			_response.set_header("Content-Length", "0");
+	}
 
 	_head_buffer += ft::to_string(_response.head());
 }

@@ -140,11 +140,13 @@ net::PollTask::Result CGIHandler::resume(short revents)
 	if (revents & (POLLIN | POLLHUP))
 	{
 		char 		buffer[4096];
-		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer)); 						//comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
+		//comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
+		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer));
 
 		if (bytes_read < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)								//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
 				return Result(net::PollTask::WAIT);
 
 			_response.head().status_code 	= 500;
@@ -154,7 +156,8 @@ net::PollTask::Result CGIHandler::resume(short revents)
 
 			return Result(net::PollTask::FINISHED);
 		}
-		else if (bytes_read == 0)																		//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
+		//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
+		else if (bytes_read == 0)
 		{
 			_child_finished = true;
 			int status;
@@ -184,7 +187,7 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			std::string body        = _output_buffer.substr(header_end + separator_size);
 
 			int  status_code       = 200;
-			bool has_content_type  = false;
+			std::string content_type = "text/html";
 
 			size_t pos = 0;
 			while (pos < headers_raw.size())
@@ -241,16 +244,13 @@ net::PollTask::Result CGIHandler::resume(short revents)
 				}
 
 				if (lower == "content-type")
-					has_content_type = true;
-
-				_response.head().headers.push_back(std::make_pair(header_name, header_value));
+					content_type = header_value;
+				else
+					_response.head().headers.push_back(std::make_pair(header_name, header_value));
 			}
 
-			if (!has_content_type)
-				_response.head().headers.push_back(std::make_pair("Content-Type", "text/html"));
-
 			_response.head().status_code = status_code;
-			_response.set_body(new http::PlainBody(body));
+			_response.set_body(new http::PlainBody(body, content_type));
 
 			return Result(net::PollTask::FINISHED);
 

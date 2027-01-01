@@ -199,7 +199,7 @@ net::PollTask	*handle_get(
 			return NULL;
 		}
 
-		response.set_body(new http::PlainBody(body.str()));
+		response.set_body(new http::PlainBody(body.str(), "text/html"));
 		response.head().status_code = 200;
 		return NULL;
 	}

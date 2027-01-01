@@ -1,4 +1,6 @@
 #include "http/FileBody.hpp"
+#include "http/URL.hpp"
+#include "ft/utils.hpp"
 
 namespace http
 {
@@ -13,6 +15,14 @@ FileBody::FileBody(const std::string& path) : _file(path.c_str())
 	}
 	else
 		throw std::runtime_error("file unvalid"); // file validity should be checked before calling constructor
+
+	ft::unordered_map<std::string, std::string>::iterator content_type_it = URL::mime_types.find(
+		ft::get_file_extension(path)
+	);
+	if (content_type_it == URL::mime_types.end())
+		_content_type = "application/octet-stream";
+	else
+		_content_type = content_type_it->second;
 }
 
 ssize_t FileBody::read_chunk(std::string& out, std::size_t max_bytes)
@@ -40,5 +50,6 @@ ssize_t FileBody::read_chunk(std::string& out, std::size_t max_bytes)
 }
 
 std::size_t FileBody::size() const { return _size; }
+const std::string& FileBody::content_type() const { return _content_type; }
 
 }

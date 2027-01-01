@@ -2,8 +2,9 @@
 
 namespace http
 {
-PlainBody::PlainBody(const std::string &content)
+PlainBody::PlainBody(const std::string &content, const std::string& content_type)
 	: _content(content)
+	, _content_type(content_type)
 	, _position(0)
 {}
 
@@ -26,7 +27,8 @@ ssize_t PlainBody::read_chunk(std::string &out, size_t max_size)
 size_t PlainBody::size() const
 {
 	return _content.size();
-
 }
+
+const std::string& PlainBody::content_type() const { return _content_type; }
 
 }
