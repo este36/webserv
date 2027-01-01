@@ -91,8 +91,13 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 	}
 
 	const std::string extension = ft::get_file_extension(request.head.uri.path);
-	if (extension == ".py" || extension == ".php")
-		return handle_cgi(_server_config, request, response);
+
+	for (std::map<std::string, std::string>::const_iterator cit = _location->cgis.begin();
+			cit != _location->cgis.end(); ++cit)
+	{
+		if (extension == cit->first)
+			return handle_cgi(*_location, *cit, request, response);
+	}
 
 	if (request.head.method == http::METHOD_GET)
 		return handle_get(*_location, request, response);
@@ -101,8 +106,7 @@ net::PollTask *HttpConnexion::dispatch_request(const http::Request& request, htt
 	if (request.head.method == http::METHOD_DELETE)
 		return handle_delete(*_location, request, response);
 
-	response.head().status_code = 500;
-	std::cerr << "Server Error: " __FILE__ << ":" << __LINE__ << ": unreachable" << std::endl;
+	response.head().status_code = 404;
 	return NULL;
 }
 

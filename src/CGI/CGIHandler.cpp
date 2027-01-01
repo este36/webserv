@@ -22,43 +22,6 @@ void  CGIHandler::_kill_child()
 	}
 }
 
-// Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
-// Retourne NULL si aucune location ne correspond.
-const LocationConfig *_find_location( const ServerConfig &serverConfig, const std::string &uri_path)
-{
-	const LocationConfig *match = NULL;
-	size_t longest_match = 0;
-
-	for (size_t i = 0; i < serverConfig.location.size(); ++i)
-	{
-		const LocationConfig &current_loc = serverConfig.location[i];
-		const std::string &loc_path = current_loc.path;
-
-		if (loc_path.empty() || uri_path.empty()) 					//comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
-			continue;
-
-		if (uri_path.length() < loc_path.length()) 					//comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
-			continue;
-
-		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
-			continue;
-
-		const bool path_boundary =						//comment: Vérifie si la correspondance est sur une frontière de chemin (ex: /cgi-bin/ vs /cgi-bin/script.py)
-			uri_path.length() == loc_path.length()
-			|| loc_path[loc_path.length() - 1] == '/'
-			|| uri_path[loc_path.length()] == '/';
-
-		if (path_boundary && loc_path.length() > longest_match)
-		{
-			match = &current_loc;
-			longest_match = loc_path.length();
-		}
-	}
-
-	return match;
-}
-
-
 /* 
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.
 	Il crée un processus fils pour exécuter le script, redirige les entrées/sorties via pipes.
@@ -314,29 +277,14 @@ short CGIHandler::events() const
 
 // Cette fonction est appelée par le RequestHandler pour créer un 
 // CGIHandler pour gérer l'exécution d'un script CGI.
-net::PollTask *handle_cgi(const ServerConfig& server_config,
-                          const http::Request& request,
-                          http::Response& response)
+net::PollTask *handle_cgi(const LocationConfig& location,
+						const std::pair<std::string, std::string>& cgi,
+						const http::Request& request,
+						http::Response& response)
 {
-	const LocationConfig *location = _find_location(server_config, request.head.uri.path);
-	if (!location || location->cgis.empty())
-	{
-		response.head().status_code = 404;
-		return NULL;
-	}
-
-	std::map<std::string, std::string>::const_iterator cgi  = location->cgis.find(
-		ft::get_file_extension(request.head.uri.path)
-	);
-	if (cgi == location->cgis.end())
-	{
-		response.head().status_code = 404;
-		return NULL;
-	}
-
 	std::string script_path;
 
-	if (!RequestHandler::build_target(*location, request, script_path))
+	if (!RequestHandler::build_target(location, request, script_path))
 	{
 		response.head().status_code = 500;
 		return NULL;
@@ -353,9 +301,7 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 		return NULL;
 	}
 
-	std::string interpreter = cgi->second;
-
-	return CGIHandler::create(request, response, script_path, interpreter);
+	return CGIHandler::create(request, response, script_path, cgi.second);
 }
 
 // Cette fonction vérifie si l'URI de la requête correspond à une location configurée pour le CGI. 
