@@ -127,9 +127,7 @@ void HttpConnexion::prepare_response()
 				try {
 					_response.set_body(new http::FileBody(full_path));
 				} catch (const std::exception&) {
-					_response.reset();
-					_response.head().status_code = 500;
-					std::cerr << "Server Error: configured error page " << full_path << " is not accessible" << std::endl;
+					std::cerr << "WARNING: configured error page " << full_path << " is not accessible" << std::endl;
 				}
 			}
 		}
@@ -142,9 +140,7 @@ void HttpConnexion::prepare_response()
 				if (page != _server_config.error_pages.end())
 					_response.set_body(new http::FileBody(page->second));
 			} catch (const std::exception&) {
-				_response.reset();
-				_response.head().status_code = 500;
-				std::cerr << "Server Error: configured error page " << page->second << " is not accessible" << std::endl;
+				std::cerr << "WARNING: configured error page " << page->second << " is not accessible" << std::endl;
 			}
 		}
 
