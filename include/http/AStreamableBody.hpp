@@ -19,6 +19,8 @@ public:
 
 	// needed mostly for the Content-Length header
 	virtual std::size_t size() const = 0;
+
+	virtual const std::string& content_type() const = 0;
 };
 
 }

@@ -43,11 +43,17 @@ public:
 	bool is_error() const;
  	void reset();
 
+	// update first occurence of the header with provided key
+	// or create a new header with provided key and value
+	void set_header(const std::string& key, const std::string& val);
+
 	AStreamableBody *body();
 	const AStreamableBody *body() const;
 };
 
 std::string reason_phrase(int status_code);
+int			status_code_class(int status_code);
+std::string escape_unsafe_data(const std::string& s);
 
 }
 

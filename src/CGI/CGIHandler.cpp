@@ -22,43 +22,6 @@ void  CGIHandler::_kill_child()
 	}
 }
 
-// Retourne la LocationConfig la plus spécifique (préfixe le plus long) qui correspond à l'URI.
-// Retourne NULL si aucune location ne correspond.
-const LocationConfig *_find_location( const ServerConfig &serverConfig, const std::string &uri_path)
-{
-	const LocationConfig *match = NULL;
-	size_t longest_match = 0;
-
-	for (size_t i = 0; i < serverConfig.location.size(); ++i)
-	{
-		const LocationConfig &current_loc = serverConfig.location[i];
-		const std::string &loc_path = current_loc.path;
-
-		if (loc_path.empty() || uri_path.empty()) 					//comment: Si l'un des deux est vide, on ne peut pas faire de correspondance
-			continue;
-
-		if (uri_path.length() < loc_path.length()) 					//comment: Si l'URI est plus courte que le chemin de la location, on ne peut pas faire de correspondance
-			continue;
-
-		if (uri_path.compare(0, loc_path.length(), loc_path) != 0)//comment: Si l'URI ne commence pas par le chemin de la location, on ne peut pas faire de correspondance
-			continue;
-
-		const bool path_boundary =						//comment: Vérifie si la correspondance est sur une frontière de chemin (ex: /cgi-bin/ vs /cgi-bin/script.py)
-			uri_path.length() == loc_path.length()
-			|| loc_path[loc_path.length() - 1] == '/'
-			|| uri_path[loc_path.length()] == '/';
-
-		if (path_boundary && loc_path.length() > longest_match)
-		{
-			match = &current_loc;
-			longest_match = loc_path.length();
-		}
-	}
-
-	return match;
-}
-
-
 /* 
 	CGIHandler est un PollTask qui gère l'exécution d'un script CGI.
 	Il crée un processus fils pour exécuter le script, redirige les entrées/sorties via pipes.
@@ -140,11 +103,13 @@ net::PollTask::Result CGIHandler::resume(short revents)
 	if (revents & (POLLIN | POLLHUP))
 	{
 		char 		buffer[4096];
-		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer)); 						//comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
+		//comment: lire le pipe de sortie du CGI (le fils écrit dans ce pipe, le père lit)
+		ssize_t 	bytes_read = read(_pipe_out.get(), buffer, sizeof(buffer));
 
 		if (bytes_read < 0)
 		{
-			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)								//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			//comment: Si le pipe est vide, on attend la prochaine fois que le pipe sera prêt à être lu
+			if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
 				return Result(net::PollTask::WAIT);
 
 			_response.head().status_code 	= 500;
@@ -154,7 +119,8 @@ net::PollTask::Result CGIHandler::resume(short revents)
 
 			return Result(net::PollTask::FINISHED);
 		}
-		else if (bytes_read == 0)																		//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
+		//comment: Si le pipe est fermé (le fils a fini d'écrire), on parse la sortie du CGI et on construit la réponse HTTP
+		else if (bytes_read == 0)
 		{
 			_child_finished = true;
 			int status;
@@ -184,7 +150,7 @@ net::PollTask::Result CGIHandler::resume(short revents)
 			std::string body        = _output_buffer.substr(header_end + separator_size);
 
 			int  status_code       = 200;
-			bool has_content_type  = false;
+			std::string content_type = "text/html";
 
 			size_t pos = 0;
 			while (pos < headers_raw.size())
@@ -241,16 +207,13 @@ net::PollTask::Result CGIHandler::resume(short revents)
 				}
 
 				if (lower == "content-type")
-					has_content_type = true;
-
-				_response.head().headers.push_back(std::make_pair(header_name, header_value));
+					content_type = header_value;
+				else
+					_response.head().headers.push_back(std::make_pair(header_name, header_value));
 			}
 
-			if (!has_content_type)
-				_response.head().headers.push_back(std::make_pair("Content-Type", "text/html"));
-
 			_response.head().status_code = status_code;
-			_response.set_body(new http::PlainBody(body));
+			_response.set_body(new http::PlainBody(body, content_type));
 
 			return Result(net::PollTask::FINISHED);
 
@@ -280,12 +243,8 @@ Le Poller utilise ce descripteur pour surveiller les événements sur le pipe.
 */
 int CGIHandler::fd() const
 {
-	if (_child_finished)
-    	return -1;
-
 	if (_pipe_in.get() != -1)
 		return _pipe_in.get();
-
 	return _pipe_out.get();
 }
 
@@ -314,15 +273,18 @@ short CGIHandler::events() const
 
 // Cette fonction est appelée par le RequestHandler pour créer un 
 // CGIHandler pour gérer l'exécution d'un script CGI.
-net::PollTask *handle_cgi(const ServerConfig& server_config,
-                          const http::Request& request,
-                          http::Response& response)
+net::PollTask *handle_cgi(const LocationConfig& location,
+						const std::pair<std::string, std::string>& cgi,
+						const http::Request& request,
+						http::Response& response)
 {
-	const LocationConfig *location = _find_location(server_config, request.head.uri.path);
-	if (!location || location->cgis.empty())
-		return NULL;
+	std::string script_path;
 
-	std::string script_path = location->root + request.head.uri.path;
+	if (!RequestHandler::build_target(location, request, script_path))
+	{
+		response.head().status_code = 500;
+		return NULL;
+	}
 
 	if (access(script_path.c_str(), F_OK) != 0)								//comment: Vérifie si le script existe, sinon retourne 404
 	{
@@ -335,14 +297,7 @@ net::PollTask *handle_cgi(const ServerConfig& server_config,
 		return NULL;
 	}
 
-	std::map<std::string, std::string>::const_iterator it = location->cgis.find(request.head.uri.get_extension());
-	if (it == location->cgis.end())
-		return NULL;
-
-
-	std::string interpreter = it->second;
-
-	return CGIHandler::create(request, response, script_path, interpreter);
+	return CGIHandler::create(request, response, script_path, cgi.second);
 }
 
 // Cette fonction vérifie si l'URI de la requête correspond à une location configurée pour le CGI. 

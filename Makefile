@@ -42,8 +42,9 @@ SRCS =\
 	src/DeleteHandler.cpp \
 	src/RequestParserHelper.cpp \
 	src/RequestParser.cpp \
+	src/RequestHandlerHelper.cpp \
 	src/CGI/CGIHandler.cpp \
-	src/handle_get.cpp \
+	src/GetHandler.cpp \
 
 TESTS_SRCS =\
 	tests/test_lib.cpp\
@@ -52,7 +53,11 @@ TESTS_SRCS =\
 	tests/test_request_parser.cpp \
 	tests/test_request_parser_auto.cpp \
 	tests/test_post_auto.cpp \
-	tests/test_delete_auto.cpp
+	tests/test_delete_auto.cpp \
+	tests/test_get_auto.cpp
+
+PYTHON_TESTS =\
+	tests/test_e2e_server.py
 
 NET_EXAMPLE_SRCS =\
 	src/net/example/EchoTask.cpp\
@@ -91,8 +96,8 @@ obj/%.o: src/%.cpp
 
 -include $(DEPS)
 
-run_tests: $(TESTS_OBJS) $(TESTS)
-	@TESTS_BINARIES="$(TESTS)" ./tests/run_all_tests.sh
+run_tests: $(NAME) $(TESTS_OBJS) $(TESTS)
+	@TESTS_BINARIES="$(TESTS)" PYTHON_TESTS="$(PYTHON_TESTS)" ./tests/run_all_tests.sh
 
 test_cgi: $(TESTS_OBJS)
 	@mkdir -p tests/bin

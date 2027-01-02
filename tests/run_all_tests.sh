@@ -12,6 +12,11 @@ if [ -z "${TESTS_BINARIES:-}" ]; then
 	exit 1
 fi
 
+if [ -z "${PYTHON_TESTS:-}" ]; then
+	echo -e "${RED}Error: \$PYTHON_TESTS not set${NC}"
+	exit 1
+fi
+
 PASSED=0
 FAILED=0
 TOTAL=0
@@ -51,6 +56,11 @@ echo "--- Running Tests ---"
 echo ""
 
 for test_bin in ${TESTS_BINARIES}; do
+	run_test $test_bin
+done
+
+for test_bin in ${PYTHON_TESTS}; do
+	chmod +x $test_bin
 	run_test $test_bin
 done
 

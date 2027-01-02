@@ -33,3 +33,35 @@ const LocationConfig *ServerConfig::find_location(const std::string& uri_path) c
 	}
 	return match;
 }
+
+std::ostream& operator<<(std::ostream& out, const ServerConfig& server_config)
+{
+	out << "{"
+		<< "\"port\": " << server_config.port << ","
+		<< "\"client_max_body_size\":" << server_config.client_max_body_size << ","
+		<< "\"server_name\":\"" << server_config.server_name << "\","
+		<< "\"location\":[";
+
+	for (std::vector<LocationConfig>::const_iterator it = server_config.location.begin();
+			it != server_config.location.end(); ++it)
+	{
+		std::vector<LocationConfig>::const_iterator next = it + 1;
+		out << *it;
+		if (next != server_config.location.end())
+			out << ",";
+	}
+	out << "],"
+
+		<< "\"error_pages\":[";
+
+	for (std::map<int, std::string>::const_iterator it = server_config.error_pages.begin();
+			it != server_config.error_pages.end(); ++it)
+	{
+		std::map<int, std::string>::const_iterator next = it;
+		out << "["<< it->first << "," << "\""<< it->second << "\"]";
+		if (next != server_config.error_pages.end())
+			out << ",";
+	}
+	out << "]}";
+	return out;
+}

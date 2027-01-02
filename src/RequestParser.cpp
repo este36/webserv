@@ -61,10 +61,11 @@ int RequestParser::parse_request_line(const std::string& line)
   _pending_request.head.version_major = 1;
   _pending_request.head.version_minor = (minor == 0) ? 0 : 1; //comment: Toute mineure > 1 est traitée comme 1
 
-  const std::pair<http::URL, bool> parsed_target =
-  http::URL::create_from_raw_target(raw_target);
-  if (!parsed_target.second)
+  const std::pair<http::URL, http::URL::ParsingResult> parsed_target = http::URL::create_from_raw_target(raw_target);
+  if (parsed_target.second == http::URL::BAD_SYNTAX)
     return 400;
+  if (parsed_target.second == http::URL::OUTSIDE_ROOT)
+    return 403;
 
   if (method == "GET")
     _pending_request.head.method = http::METHOD_GET;

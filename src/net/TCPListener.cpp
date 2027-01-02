@@ -3,6 +3,7 @@
 
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <iostream>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -71,6 +72,8 @@ TCPListener::TCPListener(
 	freeaddrinfo(res);
 	if (!_fd.set_non_blocking())
 		throw std::runtime_error("set_non_blocking() failed");
+
+	std::cout << "Listening on " << host << ":" << port <<  " ..." << std::endl;
 }
 
 PollTask::Result TCPListener::resume(short)

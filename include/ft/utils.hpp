@@ -3,6 +3,7 @@
 
 #include <sstream>
 #include <string>
+#include "ft/string_view.hpp"
 
 namespace ft
 {
@@ -24,12 +25,15 @@ int hex_to_val(char c);
 template <typename T>
 void remove_unordered(T& container, std::size_t index)
 {
-	if (index >= container.size() || container.empty())
+	if (index >= container.size())
 		return;
-	if (container.size() != index)
+	if (container.size() != index - 1)
 		container.back() = container[index];
 	container.pop_back();
 }
+
+std::string append_path(ft::string_view start, ft::string_view rest);
+std::string get_file_extension(const std::string& path);
 
 }
 

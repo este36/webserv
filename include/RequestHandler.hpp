@@ -9,7 +9,8 @@
 // The http::Response in the 3rd parameter should be used as the response of the handler
 
 net::PollTask	*handle_cgi(
-					const ServerConfig& server_config,
+					const LocationConfig& location,
+					const std::pair<std::string, std::string>& cgi,
 					const http::Request& request,
 					http::Response& response);
 
@@ -27,5 +28,16 @@ net::PollTask	*handle_get(
 					const LocationConfig& location,
 					const http::Request& request,
 					http::Response& response);
+
+class RequestHandler
+{
+public:
+	
+	static bool build_target(
+					const LocationConfig& location,
+					const http::Request& request,
+					std::string& target);
+
+};
 
 #endif // REQUESTHANDLER_HPP

@@ -3,6 +3,8 @@
 
 #include <string>
 #include <utility>
+#include "ft/unordered_map.hpp"
+#include "ft/string_view.hpp"
 
 namespace http
 {
@@ -20,9 +22,16 @@ struct URL
 	static std::pair<std::string, bool> decode(const std::string& s);
 	static std::pair<std::string, bool> normalize(const std::string& s);
 
-	static std::pair<URL, bool> create_from_raw_target(const std::string& src);
+	enum ParsingResult {
+		OK,
+		BAD_SYNTAX,
+		OUTSIDE_ROOT,
+	};
 
-	std::string get_extension() const;
+	static std::pair<URL, ParsingResult> create_from_raw_target(const std::string& src);
+
+	static ft::unordered_map<std::string, std::string> mime_types;
+	static void init_mime_types();
 };
 
 std::ostream& operator<<(std::ostream& out, const URL& url);

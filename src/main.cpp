@@ -6,9 +6,9 @@
 #include <signal.h>
 #include "ConfigParser.hpp"
 #include "net/TCPListener.hpp"
+#include "http/URL.hpp"
 #include "net/PollScheduler.hpp"
 #include "HttpConnexionFactory.hpp"
-
 
 int main(int argc, char **argv)
 {
@@ -32,6 +32,8 @@ int main(int argc, char **argv)
 
 		net::PollScheduler scheduler;
 		scheduler.setup_signal_handlers();
+
+		http::URL::init_mime_types();
 	
 		typedef std::vector<ServerConfig> ServerConfigs;
 		const ServerConfigs& server_configs = config.servers;

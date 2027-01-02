@@ -11,6 +11,7 @@ namespace http
 class FileBody : public AStreamableBody
 {
 	std::ifstream	_file;
+	std::string		_content_type;
 	std::size_t		_size;
 
 public:
@@ -20,6 +21,8 @@ public:
 	ssize_t	read_chunk(std::string& out, std::size_t max_bytes);
 
 	std::size_t size() const;
+
+	const std::string& content_type() const;
 };
 
 }
