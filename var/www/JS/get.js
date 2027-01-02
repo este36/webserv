@@ -1,18 +1,6 @@
-const button = document.getElementById("test-get");
-const result = document.getElementById("result");
+const button = document.getElementById("test-get"); // get test button
+const result = document.getElementById("result"); // result box
 
-button.addEventListener
-("click", async function() 
-{
-    result.textContent = "Cargando...";
-	try
-	{
-		const res = await fetch("../cgi-bin/python-test.py?foo=bar");
-		const text = await res.text();
-		result.textContent = "STATUS: " + res.status + "\n\n" + text;
-	} catch (err) 
-	{
-		result.textContent = "ERROR: " + err;
-	}
-}
-);
+button.addEventListener("click", function() { // on click
+    runTest("../cgi-bin/python-test.py?foo=bar", {}, result); // GET with query string
+});
